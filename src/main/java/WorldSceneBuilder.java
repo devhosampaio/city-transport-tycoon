@@ -25,10 +25,10 @@ public final class WorldSceneBuilder {
         for (LinhaPropria.Pt[] rua : juntar(jogo.s.ruas, jogo.previa.ruas)) {
             for (int i = 1; i < rua.length; i++) {
                 double comprimento = rua[i - 1].dist(rua[i]);
-                for (double d = 0; d <= comprimento; d += 8) {
+                for (double d = 0; d <= comprimento; d += 5) {
                     LinhaPropria.Pt ponto = SimulationEngine.em(
                             List.of(rua[i - 1], rua[i]), d);
-                    marcar(ocupado, ponto);
+                    marcarCorredorViario(ocupado, ponto, 28);
                 }
             }
         }
@@ -45,11 +45,11 @@ public final class WorldSceneBuilder {
         // sem deslocar nem alterar a malha viária real do OpenStreetMap.
         for (LinhaPropria.Bloco bloco : jogo.s.blocos) {
             Random edificios = new Random(bloco.i() * 104729L + bloco.j() * 13007L);
-            for (int n = 0; n < 65; n++) {
+            for (int n = 0; n < 180; n++) {
                 double x = (bloco.i() + 0.04 + edificios.nextDouble() * 0.92) * LinhaPropria.T;
                 double y = (bloco.j() + 0.04 + edificios.nextDouble() * 0.92) * LinhaPropria.T;
-                double largura = 34 + edificios.nextDouble() * 42;
-                double profundidade = 30 + edificios.nextDouble() * 40;
+                double largura = 28 + edificios.nextDouble() * 38;
+                double profundidade = 24 + edificios.nextDouble() * 34;
                 LinhaPropria.Pt[] base = {
                     new LinhaPropria.Pt(x-largura/2,y-profundidade/2),
                     new LinhaPropria.Pt(x+largura/2,y-profundidade/2),
@@ -109,10 +109,25 @@ public final class WorldSceneBuilder {
         double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
         double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
         for(LinhaPropria.Pt p:base){minX=Math.min(minX,p.x());maxX=Math.max(maxX,p.x());minY=Math.min(minY,p.y());maxY=Math.max(maxY,p.y());}
-        for(double x=minX-14;x<=maxX+14;x+=20)
-            for(double y=minY-14;y<=maxY+14;y+=20)
+        for(double x=minX-8;x<=maxX+8;x+=20)
+            for(double y=minY-8;y<=maxY+8;y+=20)
                 if(ocupado.contains(new LinhaPropria.Bloco((int)Math.floor(x/20),(int)Math.floor(y/20))))return false;
         return true;
+    }
+
+
+    /** Reserva a faixa completa da rua e das calçadas para não gerar prédios sobre elas. */
+    private static void marcarCorredorViario(Set<LinhaPropria.Bloco> celulas,
+            LinhaPropria.Pt ponto, double raio) {
+        for (double x = -raio; x <= raio; x += 20) {
+            for (double y = -raio; y <= raio; y += 20) {
+                if (x*x + y*y <= raio*raio) {
+                    celulas.add(new LinhaPropria.Bloco(
+                            (int)Math.floor((ponto.x()+x)/20),
+                            (int)Math.floor((ponto.y()+y)/20)));
+                }
+            }
+        }
     }
 
     private static void marcarBase(Set<LinhaPropria.Bloco> celulas,LinhaPropria.Pt[] base) {
