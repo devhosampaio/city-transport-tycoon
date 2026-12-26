@@ -1,5 +1,6 @@
 import java.awt.*;
 import java.awt.geom.*;
+import java.util.*;
 
 /**
  * Utilitários de desenho do mundo isométrico.
