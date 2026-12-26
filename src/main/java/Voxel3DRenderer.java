@@ -76,11 +76,33 @@ final class Voxel3DRenderer {
                 double comprimento=Math.hypot(dx,dy);
                 if(comprimento<0.01)continue;
                 double nx=-dy/comprimento,ny=dx/comprimento;
-                // Duas faixas de passeio e uma pista central, todas com volume.
-                desenharFaixa(r,a,b,nx,ny,7.5,10.5,0.8,new Color(0xbebdb5));
-                desenharFaixa(r,a,b,nx,ny,-18,-7.5,0.8,new Color(0xbebdb5));
+                // Calçadas e asfalto formam uma única seção contínua da rua.
+                desenharFaixa(r,a,b,nx,ny,7.5,13.5,0.8,new Color(0xbebdb5));
+                desenharFaixa(r,a,b,nx,ny,-13.5,-7.5,0.8,new Color(0xbebdb5));
                 desenharFaixa(r,a,b,nx,ny,-7.5,7.5,1.4,new Color(0x4b4d52));
             }
+            // Fecha os encontros entre segmentos: calçada externa e pista interna
+            // são preenchidas no próprio nó, evitando peças soltas ou frestas.
+            for (LinhaPropria.Pt ponto : rua) desenharEncontroVia(r, ponto);
+        }
+    }
+
+    private static void desenharEncontroVia(Rasterizador r, LinhaPropria.Pt centro) {
+        final int lados = 16;
+        Projetado[] externo = new Projetado[lados];
+        Projetado[] interno = new Projetado[lados];
+        Projetado centroPista = r.projetar(new V3(centro.x(), centro.y(), 1.4));
+        for (int i = 0; i < lados; i++) {
+            double angulo = Math.PI * 2 * i / lados;
+            double cos = Math.cos(angulo), sin = Math.sin(angulo);
+            externo[i] = r.projetar(new V3(centro.x()+cos*13.5, centro.y()+sin*13.5, 0.8));
+            interno[i] = r.projetar(new V3(centro.x()+cos*7.5, centro.y()+sin*7.5, 1.4));
+        }
+        for (int i = 0; i < lados; i++) {
+            int prox = (i+1)%lados;
+            r.triangulo(externo[i], externo[prox], interno[prox], new Color(0xbebdb5));
+            r.triangulo(externo[i], interno[prox], interno[i], new Color(0xbebdb5));
+            r.triangulo(centroPista, interno[i], interno[prox], new Color(0x4b4d52));
         }
     }
 
