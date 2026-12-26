@@ -25,6 +25,8 @@ public class LinhaPropria extends JPanel {
         List<Parada> paradas = new ArrayList<>(); List<Pt> rota = new ArrayList<>(); List<Onibus> onibus = new ArrayList<>(); Color cor;
     }
     static class Estado implements Serializable {
+        // Mantém a leitura dos arquivos de save criados antes dos novos campos de cidade.
+        private static final long serialVersionUID = 4223917203131529852L;
         double lat = -5.089, lon = -42.803, dinheiro = 30000, camX = 550, camY = 550;
         int entregues;
         String cidade = "";
