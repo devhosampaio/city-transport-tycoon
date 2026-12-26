@@ -68,10 +68,8 @@ public final class GameWindow {
         SwingWorker<Void, String> tarefa = new SwingWorker<>() {
             @Override protected Void doInBackground() throws Exception {
                 MapService.Cidade local = MapService.buscarCidade(nome, estado);
-                publish("Baixando ruas, avenidas e construções de " + nome + "...");
-                org.w3c.dom.Document mapa = MapService.baixarCidade(local,
-                        mensagem -> publish(mensagem));
-                GameSessionController.iniciarCidade(jogo, local, mapa);
+                publish("Cidade localizada. Preparando o carregamento progressivo...");
+                GameSessionController.iniciarCidadeProgressiva(jogo, local);
                 return null;
             }
 
