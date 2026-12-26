@@ -89,13 +89,12 @@ public final class MapService {
         String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
                 cidade.sul(), cidade.oeste(), cidade.norte(), cidade.leste());
         String consulta = "[out:xml][timeout:180];("
-                + "way" + area + "[highway~\"^(motorway|trunk|primary|secondary|tertiary|"
-                + "unclassified|residential|living_street|service|pedestrian|footway|cycleway)$\"]"
-                + caixa + ";"
+                + "way" + area + "[highway]" + caixa + ";"
                 + "way" + area + "[building]" + caixa + ";"
-                + "way" + area + "[amenity~\"^(hospital|clinic|university|college|school|"
-                + "kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]"
-                + caixa + ";);out geom;";
+                + "way" + area + "[amenity]" + caixa + ";"
+                + "way" + area + "[shop]" + caixa + ";"
+                + "way" + area + "[aeroway]" + caixa + ";"
+                + "way" + area + "[leisure]" + caixa + ";);out geom;";
         String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
         String[] servidores = {
@@ -161,7 +160,9 @@ public final class MapService {
                             sul, oeste, norte, leste);
                     String consulta = "[out:xml][timeout:90];(way" + area
                             + "[highway]" + caixa + ";way" + area + "[building]" + caixa
-                            + ";way" + area + "[amenity]" + caixa + ";);out geom;";
+                            + ";way" + area + "[amenity]" + caixa + ";way" + area + "[shop]" + caixa
+                            + ";way" + area + "[aeroway]" + caixa + ";way" + area + "[leisure]" + caixa
+                            + ";);out geom;";
                     String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
                     Exception falha = null;
                     parte = null;

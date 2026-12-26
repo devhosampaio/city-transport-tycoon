@@ -68,7 +68,8 @@ public final class MapDataController {
         if (amenity.equals("school") || amenity.equals("kindergarten")) return "escola";
         if (amenity.equals("pharmacy") || shop.equals("chemist")) return "farmacia";
         if (shop.equals("mall") || amenity.equals("marketplace")) return "shopping";
-        if (aeroway.equals("terminal") || aeroway.equals("hangar")) return "aeroporto";
+        if (aeroway.equals("terminal") || aeroway.equals("hangar")
+                || aeroway.equals("aerodrome")) return "aeroporto";
         if (amenity.equals("fire_station") || amenity.equals("police")) return "servico";
         if (amenity.equals("bank")) return "banco";
         if (amenity.equals("supermarket") || shop.equals("supermarket")) return "mercado";
