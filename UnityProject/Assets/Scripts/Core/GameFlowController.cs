@@ -139,6 +139,7 @@ namespace CityTransportTycoon
             GUILayout.Space(10f);
             GUILayout.Label("NOME DA EMPRESA", labelStyle);
             companyName = GUILayout.TextField(companyName, fieldStyle, GUILayout.Height(42f));
+            GUILayout.Label("O mapa exibido ainda é demonstrativo; a malha real da cidade será integrada na próxima etapa.", mutedStyle);
             GUILayout.Space(24f);
 
             GUILayout.BeginHorizontal();
@@ -174,7 +175,7 @@ namespace CityTransportTycoon
             GUILayout.BeginArea(new Rect(16f, 14f, Screen.width - 32f, 64f), hudStyle);
             GUILayout.BeginHorizontal();
             GUILayout.Label(companyName.ToUpperInvariant(), labelStyle, GUILayout.Width(230f));
-            GUILayout.Label(cityName + " - " + stateName, mutedStyle, GUILayout.Width(220f));
+            GUILayout.Label(cityName + " - " + stateName + "  |  MAPA DE TESTE", mutedStyle, GUILayout.Width(300f));
             GUILayout.FlexibleSpace();
             GUILayout.Label("DIA " + gameDay, labelStyle, GUILayout.Width(75f));
             GUILayout.Label(GetClock(), labelStyle, GUILayout.Width(76f));
