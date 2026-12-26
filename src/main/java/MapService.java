@@ -120,8 +120,86 @@ public final class MapService {
                 ultimoErro = erro;
             }
         }
+
+        // Se a consulta única exceder o limite do servidor, baixa a mesma área em
+        // quadrantes menores. O resultado final continua sendo o mapa integral.
+        progresso.accept("A cidade é extensa. Dividindo o download em áreas menores...");
+        try {
+            Document dividido = baixarPorAreas(cidade, chave, progresso);
+            java.nio.file.Files.write(arquivo.toPath(), serializar(dividido));
+            return dividido;
+        } catch (Exception erro) {
+            ultimoErro = erro;
+        }
         throw new IOException("Não foi possível baixar o mapa completo: "
                 + (ultimoErro == null ? "erro desconhecido" : ultimoErro.getMessage()), ultimoErro);
+    }
+
+    private static Document baixarPorAreas(Cidade cidade, String chave,
+            Consumer<String> progresso) throws Exception {
+        Document combinado = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element raiz = combinado.createElement("osm");
+        combinado.appendChild(raiz);
+        Set<String> ids = new HashSet<>();
+        double passo = 0.06;
+        int total = (int)Math.ceil((cidade.norte()-cidade.sul())/passo)
+                * (int)Math.ceil((cidade.leste()-cidade.oeste())/passo);
+        int atual = 0;
+        for (double sul = cidade.sul(); sul < cidade.norte(); sul += passo) {
+            for (double oeste = cidade.oeste(); oeste < cidade.leste(); oeste += passo) {
+                atual++;
+                double norte = Math.min(cidade.norte(), sul + passo);
+                double leste = Math.min(cidade.leste(), oeste + passo);
+                String nomeBloco = chave + "-parte-" + atual + ".xml";
+                File arquivo = new File(CACHE, nomeBloco);
+                Document parte;
+                if (arquivo.isFile() && arquivo.length() > 0) {
+                    parte = ler(java.nio.file.Files.readAllBytes(arquivo.toPath()));
+                } else {
+                    String area = cidade.areaId() > 0 ? "(area:" + cidade.areaId() + ")" : "";
+                    String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
+                            sul, oeste, norte, leste);
+                    String consulta = "[out:xml][timeout:90];(way" + area
+                            + "[highway]" + caixa + ";way" + area + "[building]" + caixa
+                            + ";way" + area + "[amenity]" + caixa + ";);out geom;";
+                    String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
+                    Exception falha = null;
+                    parte = null;
+                    for (String servidor : new String[]{"https://overpass-api.de/api/interpreter",
+                            "https://overpass.private.coffee/api/interpreter",
+                            "https://overpass.kumi.systems/api/interpreter"}) {
+                        try {
+                            parte = ler(pedir(servidor, corpo));
+                            if (parte.getElementsByTagName("remark").getLength() > 0)
+                                throw new IOException(parte.getElementsByTagName("remark").item(0)
+                                        .getTextContent().trim());
+                            java.nio.file.Files.write(arquivo.toPath(), serializar(parte));
+                            break;
+                        } catch (Exception e) { falha = e; }
+                    }
+                    if (parte == null) throw new IOException("Falha ao baixar uma área da cidade: "
+                            + (falha == null ? "erro desconhecido" : falha.getMessage()), falha);
+                }
+                NodeList vias = parte.getElementsByTagName("way");
+                for (int i = 0; i < vias.getLength(); i++) {
+                    Element via = (Element)vias.item(i);
+                    if (ids.add(via.getAttribute("id")))
+                        raiz.appendChild(combinado.importNode(via, true));
+                }
+                progresso.accept("Mapa da cidade: área " + atual + " de " + total + " concluída...");
+            }
+        }
+        if (ids.isEmpty()) throw new IOException("Nenhuma rua ou construção foi encontrada na cidade.");
+        return combinado;
+    }
+
+    private static byte[] serializar(Document documento) throws Exception {
+        java.io.ByteArrayOutputStream saida = new java.io.ByteArrayOutputStream();
+        javax.xml.transform.Transformer transformer =
+                javax.xml.transform.TransformerFactory.newInstance().newTransformer();
+        transformer.transform(new javax.xml.transform.dom.DOMSource(documento),
+                new javax.xml.transform.stream.StreamResult(saida));
+        return saida.toByteArray();
     }
 
     /** Mantido para compatibilidade com o carregamento antigo por lote. */

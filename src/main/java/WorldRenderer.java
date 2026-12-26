@@ -71,7 +71,7 @@ public final class WorldRenderer {
         // Calçadas contínuas dos dois lados de cada via.
         g.setStroke(new BasicStroke((float)(via+34*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0xbebdb5));
-        for(LinhaPropria.Pt[] rua:ruas)g.draw(forma(jogo,0,rua));
+        for(LinhaPropria.Pt[] rua:ruas)if(ruaVisivel(jogo,rua))g.draw(forma(jogo,0,rua));
         // Meio-fio delimitando a pista.
         g.setStroke(new BasicStroke((float)(via+18*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x777773));
@@ -189,6 +189,18 @@ public final class WorldRenderer {
                     new Color(0x5d8060),new Color(0x8a668d),new Color(0xb5a15c)}[i%5]);
             g.fillRoundRect((int)x-r,(int)y-r,Math.max(3,r*2),(int)(7*escala),2,2);
         }
+    }
+
+    private static boolean ruaVisivel(LinhaPropria jogo, LinhaPropria.Pt[] rua) {
+        double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
+        double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
+        for(LinhaPropria.Pt ponto:rua){
+            Point2D p=tela(jogo,ponto,0);
+            minX=Math.min(minX,p.getX()); maxX=Math.max(maxX,p.getX());
+            minY=Math.min(minY,p.getY()); maxY=Math.max(maxY,p.getY());
+        }
+        return maxX>=-80 && minX<=jogo.getWidth()+80
+                && maxY>=-80 && minY<=jogo.getHeight()+80;
     }
 
     private static <E> java.util.List<E> juntar(java.util.List<E> a,java.util.List<E> b){java.util.List<E> r=new ArrayList<>(a);r.addAll(b);return r;}
