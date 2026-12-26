@@ -12,6 +12,7 @@ namespace CityTransportTycoon
         private OrbitCameraController cameraController;
         private BusStopManager busStopManager;
         private BusRouteManager busRouteManager;
+        private BusFleetManager busFleetManager;
         private string routeNameInput = "Linha 1";
         private string worldActionMessage = "";
         private string cityName = "Teresina";
@@ -40,6 +41,7 @@ namespace CityTransportTycoon
             cameraController = controller;
             busStopManager = GetComponent<BusStopManager>();
             busRouteManager = GetComponent<BusRouteManager>();
+            busFleetManager = GetComponent<BusFleetManager>();
             hasSave = PlayerPrefs.GetInt("ctt_save_exists", 0) == 1;
             if (hasSave)
             {
@@ -166,6 +168,9 @@ namespace CityTransportTycoon
                 cityName = string.IsNullOrWhiteSpace(cityName) ? "Teresina" : cityName.Trim();
                 stateName = string.IsNullOrWhiteSpace(stateName) ? "Piauí" : stateName.Trim();
                 companyName = string.IsNullOrWhiteSpace(companyName) ? "Minha empresa" : companyName.Trim();
+                if (busStopManager != null) busStopManager.ClearForNewGame();
+                if (busRouteManager != null) busRouteManager.ClearForNewGame();
+                if (busFleetManager != null) busFleetManager.ClearForNewGame();
                 money = 250000f;
                 gameDay = 1;
                 gameMinutes = 480f;
@@ -252,8 +257,7 @@ namespace CityTransportTycoon
                     DrawRoutesPanel();
                     break;
                 case "GARAGEM":
-                    GUILayout.Label("Frota e garagem", labelStyle);
-                    GUILayout.Label("Aqui você poderá comprar, administrar e atribuir veículos às linhas.", subtitleStyle);
+                    DrawGaragePanel();
                     break;
                 case "PARADAS":
                     GUILayout.Label("Pontos de parada", labelStyle);
@@ -316,6 +320,83 @@ namespace CityTransportTycoon
         }
 
 
+
+
+        private void DrawGaragePanel()
+        {
+            if (busFleetManager == null || busRouteManager == null)
+            {
+                GUILayout.Label("Sistema de garagem indisponível.", mutedStyle);
+                return;
+            }
+
+            GUILayout.Label("Frota: " + busFleetManager.VehicleCount + " veículos", labelStyle);
+            GUILayout.Label("Garagem inicial", subtitleStyle);
+            GUILayout.Space(8f);
+            GUILayout.Label("MICRO-ÔNIBUS URBANO", labelStyle);
+            GUILayout.Label("Capacidade: 25 passageiros  |  Velocidade: 36 km/h", subtitleStyle);
+            GUILayout.Label("Preço de compra: $ " + BusFleetManager.StarterBusPrice.ToString("N0"), subtitleStyle);
+
+            GUI.enabled = money >= BusFleetManager.StarterBusPrice;
+            if (GUILayout.Button("COMPRAR ÔNIBUS", primaryButtonStyle, GUILayout.Height(44f)))
+            {
+                if (busFleetManager.TryPurchaseStarterBus(out worldActionMessage))
+                {
+                    money -= BusFleetManager.StarterBusPrice;
+                    SaveGame();
+                }
+            }
+            GUI.enabled = true;
+            if (money < BusFleetManager.StarterBusPrice)
+                GUILayout.Label("Saldo insuficiente para comprar este veículo.", mutedStyle);
+
+            GUILayout.Space(14f);
+            GUILayout.Label("Veículos da frota", labelStyle);
+            IReadOnlyList<BusVehicleData> vehicles = busFleetManager.Vehicles;
+            IReadOnlyList<BusRouteData> routes = busRouteManager.Routes;
+            if (vehicles.Count == 0)
+                GUILayout.Label("Sua garagem ainda está vazia.", subtitleStyle);
+
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                BusVehicleData vehicle = vehicles[i];
+                GUILayout.Space(8f);
+                GUILayout.Label(vehicle.Name + " — " + vehicle.Model, labelStyle);
+                GUILayout.Label("Capacidade: " + vehicle.Capacity + " passageiros", subtitleStyle);
+
+                string assignedName = "Sem linha atribuída";
+                for (int r = 0; r < routes.Count; r++)
+                    if (routes[r].Id == vehicle.AssignedRouteId) assignedName = routes[r].Name;
+                GUILayout.Label("Linha: " + assignedName, subtitleStyle);
+
+                if (routes.Count == 0)
+                {
+                    GUILayout.Label("Crie uma linha antes de atribuir este ônibus.", mutedStyle);
+                }
+                else
+                {
+                    GUILayout.BeginHorizontal();
+                    for (int r = 0; r < routes.Count; r++)
+                    {
+                        BusRouteData route = routes[r];
+                        bool isAssigned = vehicle.AssignedRouteId == route.Id;
+                        if (GUILayout.Button(isAssigned ? route.Name + " ✓" : "ATRIBUIR " + route.Name,
+                                isAssigned ? primaryButtonStyle : smallButtonStyle, GUILayout.Height(34f)))
+                        {
+                            busFleetManager.AssignToRoute(vehicle.Id, route.Id, out worldActionMessage);
+                            SaveGame();
+                        }
+                    }
+                    GUILayout.EndHorizontal();
+                }
+            }
+
+            if (!string.IsNullOrEmpty(worldActionMessage))
+            {
+                GUILayout.Space(8f);
+                GUILayout.Label(worldActionMessage, mutedStyle);
+            }
+        }
 
         private void DrawRoutesPanel()
         {
@@ -440,6 +521,8 @@ namespace CityTransportTycoon
                 busStopManager.SaveToPrefs();
             if (busRouteManager != null)
                 busRouteManager.SaveToPrefs();
+            if (busFleetManager != null)
+                busFleetManager.SaveToPrefs();
             PlayerPrefs.SetInt("ctt_save_exists", 1);
             PlayerPrefs.SetString("ctt_city", cityName);
             PlayerPrefs.SetString("ctt_state", stateName);
