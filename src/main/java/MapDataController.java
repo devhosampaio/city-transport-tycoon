@@ -23,10 +23,10 @@ public final class MapDataController {
                         (Double.parseDouble(no.getAttribute("lat")) - jogo.s.lat) * 111320);
             }
 
-            if (jogo.filtro != null
-                    && Arrays.stream(pontos).noneMatch(p -> LinhaPropria.bloco(p).equals(jogo.filtro))) {
-                continue;
-            }
+            // Uma via pode atravessar o lote sem ter nenhum nó OSM dentro dele.
+            // Testa também os segmentos contra os limites do terreno para não
+            // descartar ruas longas que passam pela área consultada.
+            if (jogo.filtro != null && !tocaBloco(pontos, jogo.filtro)) continue;
 
             alvo.vias.add(id);
             Map<String, String> atributos = new HashMap<>();
@@ -63,6 +63,40 @@ public final class MapDataController {
                 }
             }
         }
+    }
+
+    private static boolean tocaBloco(LinhaPropria.Pt[] pontos, LinhaPropria.Bloco bloco) {
+        double minX = bloco.i() * LinhaPropria.T;
+        double maxX = minX + LinhaPropria.T;
+        double minY = bloco.j() * LinhaPropria.T;
+        double maxY = minY + LinhaPropria.T;
+        for (LinhaPropria.Pt p : pontos) {
+            if (p.x() >= minX && p.x() <= maxX && p.y() >= minY && p.y() <= maxY)
+                return true;
+        }
+        for (int i = 1; i < pontos.length; i++) {
+            double x0 = pontos[i - 1].x(), y0 = pontos[i - 1].y();
+            double dx = pontos[i].x() - x0, dy = pontos[i].y() - y0;
+            double[] intervalo = {0.0, 1.0};
+            if (cortar(-dx, x0 - minX, intervalo)
+                    && cortar(dx, maxX - x0, intervalo)
+                    && cortar(-dy, y0 - minY, intervalo)
+                    && cortar(dy, maxY - y0, intervalo)) return true;
+        }
+        return false;
+    }
+
+    private static boolean cortar(double p, double q, double[] intervalo) {
+        if (p == 0) return q >= 0;
+        double r = q / p;
+        if (p < 0) {
+            if (r > intervalo[1]) return false;
+            if (r > intervalo[0]) intervalo[0] = r;
+        } else {
+            if (r < intervalo[0]) return false;
+            if (r < intervalo[1]) intervalo[1] = r;
+        }
+        return true;
     }
 
     private static boolean permiteOnibus(String via) {
