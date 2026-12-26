@@ -306,7 +306,7 @@ public class LinhaPropria extends JPanel {
             if (q.getX() < -200 || q.getX() > getWidth() + 200 || q.getY() < -100 || q.getY() > getHeight() + 300) continue;
             if (c.predio() != null) {
                 int cor = Math.abs(Arrays.hashCode(c.predio().base()));
-                WorldRenderer.solido(this, g, c.predio.base, 0, Math.max(13, c.predio().altura()), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe());
+                WorldRenderer.solido(this, g, c.predio().base(), 0, Math.max(13, c.predio().altura()), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe());
             } else {
                 double r = Math.max(5, 7 * camera.getZoom()), x = q.getX(), y = q.getY();
                 g.setColor(new Color(0x5b3a1e)); g.fill(new Rectangle2D.Double(x - 2, y - r, 4, r));
