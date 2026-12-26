@@ -116,7 +116,7 @@ public final class MapService {
                         combinado, raiz, ids, concluidas, subdivisoes, total, progresso);
             }
         }
-        if (ids.isEmpty()) throw new IOException("Nenhuma rua ou construção foi encontrada na cidade.");
+        if (ids.isEmpty()) throw new IOException("Nenhuma rua foi encontrada na cidade.");
         return combinado;
     }
 
@@ -142,13 +142,9 @@ public final class MapService {
             String area = "";
             String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
                     sul, oeste, norte, leste);
-            String consulta = "[out:xml][timeout:90];(way" + area
-                    + "[highway]" + caixa + ";way" + area + "[building]" + caixa
-                    + ";way" + area + "[amenity~\"^(hospital|clinic|university|college|school|kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]" + caixa
-                    + ";way" + area + "[shop]" + caixa
-                    + ";way" + area + "[aeroway~\"^(terminal|hangar)$\"]" + caixa
-                    + ";way" + area + "[leisure~\"^(sports_centre|stadium)$\"]" + caixa
-                    + ";);out geom;";
+            String consulta = "[out:xml][timeout:90];way" + area
+                    + "[highway~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian)$\"]"
+                    + caixa + ";out geom;"
             String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
             Exception falha = null;
             String[] servidores = {
@@ -249,16 +245,27 @@ public final class MapService {
             throw new IOException("Overpass recusou a consulta: "
                     + avisos.item(0).getTextContent().trim());
         }
-        if (documento.getElementsByTagName("way").getLength() == 0) {
-            throw new IOException("O servidor retornou uma área sem ruas ou construções.");
+        NodeList vias = documento.getElementsByTagName("way");
+        boolean encontrouRua = false;
+        for (int i = 0; i < vias.getLength() && !encontrouRua; i++) {
+            NodeList tags = ((Element) vias.item(i)).getElementsByTagName("tag");
+            for (int j = 0; j < tags.getLength(); j++) {
+                Element tag = (Element) tags.item(j);
+                if ("highway".equals(tag.getAttribute("k"))) {
+                    encontrouRua = true;
+                    break;
+                }
+            }
         }
+        if (!encontrouRua) throw new IOException("O servidor não retornou ruas para esta área.");
         return documento;
     }
 
     /** Baixa um lote e só aceita respostas OSM completas e utilizáveis. */
     public static Document baixarMapa(String caixa) throws Exception {
-        String consulta = "[out:xml][timeout:90];(way[highway]" + caixa
-                + ";way[building]" + caixa + ";);out geom;";
+        String consulta = "[out:xml][timeout:90];way"
+                + "[highway~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian)$\"]"
+                + caixa + ";out geom;"
         String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
         for (String servidor : new String[]{
