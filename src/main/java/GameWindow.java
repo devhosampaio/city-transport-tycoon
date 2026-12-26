@@ -204,7 +204,7 @@ public final class GameWindow {
             @Override public void windowClosing(WindowEvent e) { jogo.salvar(); }
         });
         janela.setVisible(true);
-        new Timer(2500,e -> jogo.buscarPrevia()).start();
+        jogo.buscarPrevia(); // inicia o download do primeiro lote assim que a partida abre\n        new Timer(2500,e -> jogo.buscarPrevia()).start();
         long[] antes={System.nanoTime()};
         new Timer(30,e -> {
             long agora=System.nanoTime();
