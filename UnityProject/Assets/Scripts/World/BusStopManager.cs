@@ -21,7 +21,6 @@ namespace CityTransportTycoon
         private Transform stopRoot;
         private Material postMaterial;
         private Material signMaterial;
-        private Material textMaterial;
 
         [System.Serializable]
         private sealed class StopSaveData
@@ -41,7 +40,6 @@ namespace CityTransportTycoon
             stopRoot = root.transform;
             postMaterial = CreateMaterial("Bus stop pole", new Color(0.18f, 0.20f, 0.20f));
             signMaterial = CreateMaterial("Bus stop blue sign", new Color(0.035f, 0.28f, 0.72f));
-            textMaterial = CreateMaterial("Bus stop lettering", Color.white);
             LoadFromPrefs();
         }
 
@@ -175,8 +173,6 @@ namespace CityTransportTycoon
             letter.characterSize = 0.055f;
             letter.color = Color.white;
             letter.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            var renderer = letter.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = textMaterial;
 
             var labelObject = new GameObject("Stop name");
             labelObject.transform.SetParent(root.transform, false);
