@@ -243,9 +243,21 @@ public final class MapService {
         return saida.toByteArray();
     }
 
-    /** Mantido para compatibilidade com o carregamento antigo por lote. */
+    private static Document validarMapa(Document documento) throws IOException {
+        NodeList avisos = documento.getElementsByTagName("remark");
+        if (avisos.getLength() > 0) {
+            throw new IOException("Overpass recusou a consulta: "
+                    + avisos.item(0).getTextContent().trim());
+        }
+        if (documento.getElementsByTagName("way").getLength() == 0) {
+            throw new IOException("O servidor retornou uma área sem ruas ou construções.");
+        }
+        return documento;
+    }
+
+    /** Baixa um lote e só aceita respostas OSM completas e utilizáveis. */
     public static Document baixarMapa(String caixa) throws Exception {
-        String consulta = "[out:xml][timeout:60];(way[highway]" + caixa
+        String consulta = "[out:xml][timeout:90];(way[highway]" + caixa
                 + ";way[building]" + caixa + ";);out geom;";
         String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
@@ -256,7 +268,7 @@ public final class MapService {
                 "https://overpass-api.de/api/interpreter"}) {
             try {
                 byte[] dados = pedir(servidor, corpo);
-                Document documento = ler(dados);
+                Document documento = validarMapa(ler(dados));
                 CACHE.mkdirs();
                 File arquivo = new File(CACHE, caixa.replaceAll("[()]", "").replace(',', '_') + ".xml");
                 java.nio.file.Files.write(arquivo.toPath(), dados);
