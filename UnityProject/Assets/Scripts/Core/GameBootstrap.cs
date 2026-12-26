@@ -7,7 +7,7 @@ namespace CityTransportTycoon
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateAutomatically()
         {
-            if (FindObjectOfType<GameBootstrap>() != null) return;
+            if (FindAnyObjectByType<GameBootstrap>() != null) return;
             var game = new GameObject("City Transport Tycoon");
             game.AddComponent<GameBootstrap>();
         }
