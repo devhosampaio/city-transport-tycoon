@@ -68,26 +68,10 @@ public final class WorldRenderer {
         g.fillRect(0,0,jogo.getWidth(),jogo.getHeight());
         float via=(float)(13*jogo.camera.getZoom());
         java.util.List<LinhaPropria.Pt[]> ruas=juntar(jogo.s.ruas,jogo.previa.ruas);
-        // Calçadas contínuas, recortadas para não invadir os lotes dos edifícios.
-        float larguraCalcada=(float)(via+34*jogo.camera.getZoom());
-        float larguraMeioFio=(float)(via+18*jogo.camera.getZoom());
-        BasicStroke contornoCalcada=new BasicStroke(larguraCalcada,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND);
-        BasicStroke contornoInterno=new BasicStroke(larguraMeioFio,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND);
-        Area calcadas=new Area();
-        for(LinhaPropria.Pt[] rua:ruas)
-            calcadas.add(new Area(contornoCalcada.createStrokedShape(forma(jogo,0,rua))));
-        Area faixaInterna=new Area();
-        for(LinhaPropria.Pt[] rua:ruas)
-            faixaInterna.add(new Area(contornoInterno.createStrokedShape(forma(jogo,0,rua))));
-        calcadas.subtract(faixaInterna);
-        // Remove a projeção da base dos prédios da calçada; assim ela termina
-        // junto às fachadas em vez de aparecer por baixo das construções.
-        for(LinhaPropria.Predio predio:jogo.s.predios)
-            calcadas.subtract(new Area(forma(jogo,0,predio.base())));
-        for(LinhaPropria.Predio predio:jogo.previa.predios)
-            calcadas.subtract(new Area(forma(jogo,0,predio.base())));
+        // Calçadas contínuas dos dois lados de cada via.
+        g.setStroke(new BasicStroke((float)(via+34*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0xbebdb5));
-        g.fill(calcadas);
+        for(LinhaPropria.Pt[] rua:ruas)g.draw(forma(jogo,0,rua));
         // Meio-fio delimitando a pista.
         g.setStroke(contornoInterno);
         g.setColor(new Color(0x777773));
