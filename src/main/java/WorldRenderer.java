@@ -68,18 +68,21 @@ public final class WorldRenderer {
         g.fillRect(0,0,jogo.getWidth(),jogo.getHeight());
         float via=(float)(13*jogo.camera.getZoom());
         java.util.List<LinhaPropria.Pt[]> ruas=juntar(jogo.s.ruas,jogo.previa.ruas);
+        java.util.List<Path2D> ruasVisiveis=new ArrayList<>();
+        for(LinhaPropria.Pt[] rua:ruas)
+            if(ruaVisivel(jogo,rua))ruasVisiveis.add(forma(jogo,0,rua));
         // Calçadas contínuas dos dois lados de cada via.
         g.setStroke(new BasicStroke((float)(via+34*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0xbebdb5));
-        for(LinhaPropria.Pt[] rua:ruas)if(ruaVisivel(jogo,rua))g.draw(forma(jogo,0,rua));
+        for(Path2D rua:ruasVisiveis)g.draw(rua);
         // Meio-fio delimitando a pista.
         g.setStroke(new BasicStroke((float)(via+18*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x777773));
-        for(LinhaPropria.Pt[] rua:ruas)if(ruaVisivel(jogo,rua))g.draw(forma(jogo,0,rua));
+        for(Path2D rua:ruasVisiveis)g.draw(rua);
         // Asfalto.
         g.setStroke(new BasicStroke(via,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x55555c));
-        for(LinhaPropria.Pt[] rua:ruas)if(ruaVisivel(jogo,rua))g.draw(forma(jogo,0,rua));
+        for(Path2D rua:ruasVisiveis)g.draw(rua);
         g.setStroke(new BasicStroke(4));
         for(LinhaPropria.Linha l:jogo.s.linhas){g.setColor(l.cor);g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));}
         for(WorldSceneBuilder.Cena c:jogo.cena()){
