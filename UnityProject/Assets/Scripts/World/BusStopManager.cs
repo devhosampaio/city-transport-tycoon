@@ -23,6 +23,12 @@ namespace CityTransportTycoon
         private Material signMaterial;
         private Material textMaterial;
 
+        [System.Serializable]
+        private sealed class StopSaveData
+        {
+            public List<BusStopData> Items = new List<BusStopData>();
+        }
+
         public int StopCount => stops.Count;
         public IReadOnlyList<BusStopData> Stops => stops;
         public bool IsPlacementMode { get; private set; }
@@ -36,6 +42,7 @@ namespace CityTransportTycoon
             postMaterial = CreateMaterial("Bus stop pole", new Color(0.18f, 0.20f, 0.20f));
             signMaterial = CreateMaterial("Bus stop blue sign", new Color(0.035f, 0.28f, 0.72f));
             textMaterial = CreateMaterial("Bus stop lettering", Color.white);
+            LoadFromPrefs();
         }
 
         public void BeginPlacement() => IsPlacementMode = true;
@@ -98,6 +105,39 @@ namespace CityTransportTycoon
             IsPlacementMode = false;
             message = data.Name + " construída.";
             return true;
+        }
+
+
+        public void SaveToPrefs()
+        {
+            var save = new StopSaveData { Items = new List<BusStopData>(stops) };
+            PlayerPrefs.SetString("ctt_bus_stops", JsonUtility.ToJson(save));
+        }
+
+        private void LoadFromPrefs()
+        {
+            string json = PlayerPrefs.GetString("ctt_bus_stops", "");
+            if (string.IsNullOrEmpty(json)) return;
+
+            StopSaveData save = JsonUtility.FromJson<StopSaveData>(json);
+            if (save == null || save.Items == null) return;
+
+            for (int i = 0; i < save.Items.Count; i++)
+            {
+                BusStopData data = save.Items[i];
+                if (data == null || roadNetwork == null) continue;
+                if (!roadNetwork.TryGetNearestRoadPoint(data.Position, out RoadSegment segment,
+                        out Vector3 roadPoint, out Vector3 side, out float distance))
+                    continue;
+
+                Vector3 fromRoad = data.Position - roadPoint;
+                fromRoad.y = 0f;
+                if (Vector3.Dot(fromRoad, side) < 0f) side = -side;
+                if (!roadNetwork.TryGetNode(segment.EndNodeId, out RoadNode endNode)) continue;
+                Vector3 direction = (endNode.Position - roadPoint).normalized;
+                stops.Add(data);
+                CreateStopVisual(data, direction, side);
+            }
         }
 
         private void CreateStopVisual(BusStopData data, Vector3 direction, Vector3 side)
