@@ -9,6 +9,9 @@ public final class GameSessionController {
 
     public static void iniciarCidade(LinhaPropria jogo, MapService.Cidade cidade,
             Document documento) {
+        jogo.limparPrevia();
+        jogo.buscandoPrevia = false;
+        jogo.baixando = false;
         jogo.s = new LinhaPropria.Estado();
         jogo.s.lat = cidade.latitude();
         jogo.s.lon = cidade.longitude();
@@ -36,6 +39,10 @@ public final class GameSessionController {
         if (JOptionPane.showConfirmDialog(jogo, painel, "Carregar outra cidade",
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
         if (cidade.getText().isBlank() || estado.getText().isBlank()) return;
+        if (JOptionPane.showConfirmDialog(jogo,
+                "A partida atual será substituída pela nova cidade. Continuar?",
+                "Trocar de cidade", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        jogo.baixando = true;
         jogo.aviso = "Baixando o mapa completo...";
         new SwingWorker<Void, String>() {
             @Override protected Void doInBackground() throws Exception {
@@ -52,6 +59,8 @@ public final class GameSessionController {
                 catch (Exception erro) {
                     Throwable causa = erro.getCause() == null ? erro : erro.getCause();
                     jogo.aviso = "Falha ao carregar cidade: " + causa.getMessage();
+                } finally {
+                    jogo.baixando = false;
                 }
                 jogo.repaint();
             }
