@@ -19,3 +19,12 @@ Esta versão continua a organização gradual do projeto Java/Swing, preservando
 Execute `Jogar.bat`. O arquivo compila os fontes antes de iniciar o jogo.
 
 Requisito: JDK 21 ou superior.
+
+
+## Renderização voxel 3D
+
+- A cena agora usa `Voxel3DRenderer`, um renderizador 3D por software com geometria tridimensional, projeção ortográfica isométrica e z-buffer para oclusão.
+- Prédios e árvores são montados com voxels cúbicos; ônibus usam carroceria prismática com painéis de vidro.
+- Ruas, pistas e calçadas são superfícies elevadas com espessura, em vez de apenas traços 2D.
+- O renderizador não exige bibliotecas externas: continua compilando com o JDK 21 pelo `Jogar.bat`.
+- A simulação, os dados do OpenStreetMap, os controles e os arquivos de salvamento continuam separados da camada gráfica.
