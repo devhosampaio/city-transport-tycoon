@@ -497,17 +497,33 @@ namespace CityTransportTycoon
             Vector3 mouse = Input.mousePosition;
             float guiY = UnityEngine.Screen.height - mouse.y;
 
-            // Ignore clicks on the top HUD, bottom toolbar, and left management panel.
+            // Ignore only the actual HUD and panel rectangles, not the whole left side of the map.
             if (guiY < 86f || guiY > UnityEngine.Screen.height - 86f)
                 return;
-            if (!string.IsNullOrEmpty(activePanel) && mouse.x < 455f && guiY > 86f)
-                return;
+
+            if (!string.IsNullOrEmpty(activePanel))
+            {
+                float panelWidth = Mathf.Min(420f, UnityEngine.Screen.width - 32f);
+                Rect panelRect = new Rect(16f, 92f, panelWidth, UnityEngine.Screen.height - 190f);
+                if (panelRect.Contains(new Vector2(mouse.x, guiY)))
+                    return;
+            }
 
             Camera camera = Camera.main;
-            if (camera == null) return;
+            if (camera == null)
+            {
+                worldActionMessage = "Câmera do mapa não encontrada.";
+                return;
+            }
+
             Ray ray = camera.ScreenPointToRay(mouse);
-            Plane groundPlane = new Plane(Vector3.up, Vector3.zero);
-            if (!groundPlane.Raycast(ray, out float enter)) return;
+            // Road graph nodes are positioned at y=0.12, matching the road surface.
+            Plane roadPlane = new Plane(Vector3.up, new Vector3(0f, 0.12f, 0f));
+            if (!roadPlane.Raycast(ray, out float enter))
+            {
+                worldActionMessage = "Não foi possível projetar o clique no mapa. Tente outra posição da câmera.";
+                return;
+            }
 
             Vector3 worldPosition = ray.GetPoint(enter);
             if (busStopManager.TryPlaceAt(worldPosition, out string message))
