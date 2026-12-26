@@ -20,6 +20,7 @@ namespace CityTransportTycoon
     public sealed class BusFleetManager : MonoBehaviour
     {
         public const float StarterBusPrice = 85000f;
+        [System.Serializable]
         private sealed class FleetSaveData
         {
             public List<BusVehicleData> Vehicles = new List<BusVehicleData>();
