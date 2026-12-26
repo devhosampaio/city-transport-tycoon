@@ -30,6 +30,21 @@ public final class GameSessionController {
         }
     }
 
+    public static void reiniciar(LinhaPropria jogo) {
+        if (JOptionPane.showConfirmDialog(jogo, "Apagar o jogo?", "Recomeçar",
+                JOptionPane.YES_NO_OPTION) != 0) return;
+
+        double latitude = jogo.s.lat;
+        double longitude = jogo.s.lon;
+        jogo.s = new LinhaPropria.Estado();
+        jogo.s.lat = latitude;
+        jogo.s.lon = longitude;
+        jogo.grafo.clear();
+        jogo.rascunho = null;
+        jogo.pausaAte = 0;
+        jogo.limparPrevia();
+    }
+
     public static void salvar(LinhaPropria jogo) {
         try {
             SaveManager.salvar(LinhaPropria.SAVE, jogo.s);

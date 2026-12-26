@@ -3,7 +3,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 /** Monta a barra de ferramentas e conecta os comandos à partida. */
@@ -33,18 +32,7 @@ public final class GameToolbar {
         botao(jogo, barra, "◷ Velocidade", () ->
                 jogo.velocidade = jogo.velocidade == 1 ? 3 : jogo.velocidade == 3 ? 0 : 1);
         botao(jogo, barra, "⌕ Cidade", jogo::buscarCidade);
-        botao(jogo, barra, "↺ Recomeçar", () -> {
-            if (JOptionPane.showConfirmDialog(jogo, "Apagar o jogo?", "Recomeçar",
-                    JOptionPane.YES_NO_OPTION) != 0) return;
-            double latitude = jogo.s.lat, longitude = jogo.s.lon;
-            jogo.s = new LinhaPropria.Estado();
-            jogo.s.lat = latitude;
-            jogo.s.lon = longitude;
-            jogo.grafo.clear();
-            jogo.rascunho = null;
-            jogo.pausaAte = 0;
-            jogo.limparPrevia();
-        });
+        botao(jogo, barra, "↺ Recomeçar", () -> GameSessionController.reiniciar(jogo));
         return barra;
     }
 
