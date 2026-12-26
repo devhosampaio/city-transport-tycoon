@@ -31,6 +31,9 @@ namespace CityTransportTycoon
             var busStopManager = gameObject.AddComponent<BusStopManager>();
             busStopManager.Initialize(roadNetwork);
 
+            var busRouteManager = gameObject.AddComponent<BusRouteManager>();
+            busRouteManager.Initialize(roadNetwork, busStopManager);
+
             var cameraController = CreateCamera();
             var gameFlow = gameObject.AddComponent<GameFlowController>();
             gameFlow.Initialize(cameraController);
