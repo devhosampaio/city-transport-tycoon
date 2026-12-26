@@ -12,8 +12,16 @@ namespace CityTransportTycoon
         [SerializeField] private float zoomSpeed = 18f;
 
         private Vector3 target;
-        private float yaw = 35f;
-        private float pitch = 48f;
+        private float yaw = 45f;
+        private float pitch = 35.264f;
+        private Camera controlledCamera;
+
+        private void Awake()
+        {
+            controlledCamera = GetComponent<Camera>();
+            if (controlledCamera != null)
+                controlledCamera.orthographic = true;
+        }
 
         public void SetTarget(Vector3 value)
         {
@@ -40,6 +48,9 @@ namespace CityTransportTycoon
             float scroll = Input.mouseScrollDelta.y;
             if (Mathf.Abs(scroll) > 0.001f)
                 distance = Mathf.Clamp(distance - scroll * zoomSpeed, minDistance, maxDistance);
+
+            if (controlledCamera != null && controlledCamera.orthographic)
+                controlledCamera.orthographicSize = Mathf.Clamp(distance * 0.42f, 8f, 135f);
 
             UpdatePosition();
         }
