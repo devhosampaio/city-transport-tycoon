@@ -29,6 +29,8 @@ final class Voxel3DRenderer {
 
         Rasterizador r = new Rasterizador(jogo, largura, altura, pixels, profundidade);
 
+        desenharMalhaViaria(r,jogo);
+
         for (WorldSceneBuilder.Cena cena : jogo.cena()) {
             if (cena.predio() != null) {
                 desenharPredio(r, cena.predio());
@@ -53,6 +55,35 @@ final class Voxel3DRenderer {
         }
 
         destino.drawImage(quadro, 0, 0, null);
+    }
+
+    private static void desenharMalhaViaria(Rasterizador r,LinhaPropria jogo) {
+        java.util.List<LinhaPropria.Pt[]> ruas=new ArrayList<>(jogo.s.ruas);
+        ruas.addAll(jogo.previa.ruas);
+        for(LinhaPropria.Pt[] rua:ruas){
+            for(int i=1;i<rua.length;i++){
+                LinhaPropria.Pt a=rua[i-1],b=rua[i];
+                double dx=b.x()-a.x(),dy=b.y()-a.y();
+                double comprimento=Math.hypot(dx,dy);
+                if(comprimento<0.01)continue;
+                double nx=-dy/comprimento,ny=dx/comprimento;
+                // Duas faixas de passeio e uma pista central, todas com volume.
+                desenharFaixa(r,a,b,nx,ny,7.5,10.5,0.8,new Color(0xbebdb5));
+                desenharFaixa(r,a,b,nx,ny,-18,-7.5,0.8,new Color(0xbebdb5));
+                desenharFaixa(r,a,b,nx,ny,-7.5,7.5,1.4,new Color(0x4b4d52));
+            }
+        }
+    }
+
+    private static void desenharFaixa(Rasterizador r,LinhaPropria.Pt a,LinhaPropria.Pt b,
+            double nx,double ny,double de,double ate,double espessura,Color cor){
+        LinhaPropria.Pt[] faixa={
+            new LinhaPropria.Pt(a.x()+nx*de,a.y()+ny*de),
+            new LinhaPropria.Pt(b.x()+nx*de,b.y()+ny*de),
+            new LinhaPropria.Pt(b.x()+nx*ate,b.y()+ny*ate),
+            new LinhaPropria.Pt(a.x()+nx*ate,a.y()+ny*ate)
+        };
+        desenharPrisma(r,faixa,0,espessura,cor);
     }
 
     private static void desenharPredio(Rasterizador r, LinhaPropria.Predio predio) {
