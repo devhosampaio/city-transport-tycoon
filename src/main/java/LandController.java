@@ -61,7 +61,7 @@ public final class LandController {
         double dx = fim.x() - inicio.x(), dy = fim.y() - inicio.y();
         double comprimento = Math.hypot(dx, dy);
         if (comprimento == 0) return projecao;
-        double deslocamento = 16.0;
+        double deslocamento = 20.0;
         LinhaPropria.Pt calcada = new LinhaPropria.Pt(
                 projecao.x() - lado * dy / comprimento * deslocamento,
                 projecao.y() + lado * dx / comprimento * deslocamento);
