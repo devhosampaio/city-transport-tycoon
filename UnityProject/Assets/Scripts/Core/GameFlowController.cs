@@ -57,6 +57,9 @@ namespace CityTransportTycoon
 
         private void Update()
         {
+            if (busFleetManager != null)
+                busFleetManager.SetSimulationSpeed(screen == Screen.Playing ? speed : 0f);
+
             if (screen == Screen.Playing && busStopManager != null && busStopManager.IsPlacementMode && Input.GetMouseButtonDown(0))
                 TryPlaceBusStopFromMouse();
 
