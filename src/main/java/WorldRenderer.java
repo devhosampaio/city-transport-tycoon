@@ -73,7 +73,7 @@ public final class WorldRenderer {
         g.setColor(new Color(0xbebdb5));
         for(LinhaPropria.Pt[] rua:ruas)g.draw(forma(jogo,0,rua));
         // Meio-fio delimitando a pista.
-        g.setStroke(contornoInterno);
+        g.setStroke(new BasicStroke((float)(via+18*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x777773));
         for(LinhaPropria.Pt[] rua:ruas)g.draw(forma(jogo,0,rua));
         // Asfalto.
