@@ -77,6 +77,11 @@ final class Voxel3DRenderer {
 
     private static void desenharFaixa(Rasterizador r,LinhaPropria.Pt a,LinhaPropria.Pt b,
             double nx,double ny,double de,double ate,double espessura,Color cor){
+        double minX=Math.min(a.x(),b.x())-Math.abs(nx*ate)-4;
+        double maxX=Math.max(a.x(),b.x())+Math.abs(nx*ate)+4;
+        double minY=Math.min(a.y(),b.y())-Math.abs(ny*ate)-4;
+        double maxY=Math.max(a.y(),b.y())+Math.abs(ny*ate)+4;
+        if(!r.visivel(minX,minY,maxX,maxY,espessura+2))return;
         LinhaPropria.Pt[] faixa={
             new LinhaPropria.Pt(a.x()+nx*de,a.y()+ny*de),
             new LinhaPropria.Pt(b.x()+nx*de,b.y()+ny*de),
@@ -152,12 +157,6 @@ final class Voxel3DRenderer {
                 double x=a.x()+(b.x()-a.x())*t;
                 double y=a.y()+(b.y()-a.y())*t;
                 double dx=(b.x()-a.x())/n,dy=(b.y()-a.y())/n;
-                LinhaPropria.Pt[] janela={
-                    new LinhaPropria.Pt(x-dx*.28,y-dy*.28),
-                    new LinhaPropria.Pt(x+dx*.28,y+dy*.28),
-                    new LinhaPropria.Pt(x+dx*.28,y+dy*.28),
-                    new LinhaPropria.Pt(x-dx*.28,y-dy*.28)
-                };
                 // Painéis discretos desenhados como cubos de vidro na carroceria.
                 r.cubo(x-1.4,y-1.4,9,2.8,4,new Color(0x75b9cf));
             }
