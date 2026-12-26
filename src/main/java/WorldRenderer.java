@@ -86,13 +86,15 @@ public final class WorldRenderer {
             Point2D q=tela(jogo,c.predio()!=null?c.predio().base()[0]:c.arvore(),0);
             if(q.getX() < -200||q.getX()>jogo.getWidth()+200||q.getY() < -100||q.getY()>jogo.getHeight()+300)continue;
             if(c.predio()!=null){
-                // A base da construção cobre a calçada que passaria por baixo dela.
-                Path2D terrenoPredio=forma(jogo,0,c.predio().base());
-                terrenoPredio.closePath();
-                g.setPaint(new TexturePaint(RenderAssets.GRAMA,new Rectangle2D.Double(origem.getX(),origem.getY(),48,48)));
-                g.fill(terrenoPredio);
                 int cor=Math.abs(Arrays.hashCode(c.predio().base()));
-                solido(jogo,g,c.predio().base(),0,Math.max(13,c.predio().altura()),RenderAssets.PAREDES[cor%RenderAssets.PAREDES.length],RenderAssets.TELHADOS[cor%RenderAssets.TELHADOS.length],c.detalhe());
+                Color parede=paredePorTipo(c.predio().tipo(),cor);
+                Color telhado=telhadoPorTipo(c.predio().tipo(),cor);
+                double altura=Math.max(13,c.predio().altura());
+                if ("hospital".equals(c.predio().tipo()) || "universidade".equals(c.predio().tipo())
+                        || "shopping".equals(c.predio().tipo()) || "aeroporto".equals(c.predio().tipo()))
+                    altura=Math.max(18,altura);
+                solido(jogo,g,c.predio().base(),0,altura,parede,telhado,c.detalhe());
+                desenharIdentificacao(g,jogo,c.predio(),altura);
             }else{
                 double r=Math.max(5,7*jogo.camera.getZoom()),x=q.getX(),y=q.getY();
                 g.setColor(new Color(0x5b3a1e));g.fill(new Rectangle2D.Double(x-2,y-r,4,r));
@@ -116,11 +118,79 @@ public final class WorldRenderer {
         g.setColor(new Color(11,18,32,125));g.fill(escuro);
         if(sobre!=null){g.setColor(new Color(0xffd83a));g.setStroke(new BasicStroke(6));g.draw(quadrado(jogo,sobre));}
         for(LinhaPropria.Parada p:jogo.s.paradas){
-            Point2D q=tela(jogo,p.p,0);g.setColor(RenderAssets.CONTORNO);g.fillRect((int)q.getX()-2,(int)q.getY()-24,4,24);
+            Point2D q=tela(jogo,p.p,0);
+            g.setColor(RenderAssets.CONTORNO);
+            g.fillRect((int)q.getX()-2,(int)q.getY()-24,4,24);
             boolean escolhida=jogo.rascunho!=null&&jogo.rascunho.paradas.contains(p);
-            RenderAssets.face(g,new Rectangle2D.Double(q.getX()-9,q.getY()-36,18,15),new Color(escolhida?0xff7a1a:0xffd83a));
+            Color placa=escolhida?new Color(0x1769aa):new Color(0x1677c8);
+            RenderAssets.face(g,new Rectangle2D.Double(q.getX()-10,q.getY()-38,20,17),placa);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial",Font.BOLD,13));
+            g.drawString("P",(int)q.getX()-4,(int)q.getY()-25);
+            desenharPassageiros(g,jogo,p,q);
         }
     }
+
+    private static Color paredePorTipo(String tipo,int semente) {
+        if ("hospital".equals(tipo)) return new Color(0xe8e9e5);
+        if ("escola".equals(tipo)) return new Color(0xe2c77e);
+        if ("universidade".equals(tipo)) return new Color(0xd8d0b8);
+        if ("shopping".equals(tipo)) return new Color(0xb8c5c9);
+        if ("aeroporto".equals(tipo)) return new Color(0xb8c4c8);
+        if ("farmacia".equals(tipo)) return new Color(0xe5e2d7);
+        return RenderAssets.PAREDES[semente%RenderAssets.PAREDES.length];
+    }
+
+    private static Color telhadoPorTipo(String tipo,int semente) {
+        if ("hospital".equals(tipo)) return new Color(0x9caeb5);
+        if ("escola".equals(tipo)) return new Color(0xc58a35);
+        if ("universidade".equals(tipo)) return new Color(0x8b6042);
+        if ("shopping".equals(tipo)) return new Color(0x657f91);
+        if ("aeroporto".equals(tipo)) return new Color(0x87969b);
+        if ("farmacia".equals(tipo)) return new Color(0x3d8b78);
+        return RenderAssets.TELHADOS[semente%RenderAssets.TELHADOS.length];
+    }
+
+    private static void desenharIdentificacao(Graphics2D g,LinhaPropria jogo,
+            LinhaPropria.Predio predio,double altura) {
+        String nome=predio.nome();
+        if (nome==null || nome.isBlank() || jogo.camera.getZoom()<0.85) return;
+        LinhaPropria.Pt centro=centro(predio.base());
+        Point2D p=tela(jogo,centro,altura+2);
+        g.setFont(new Font("Arial",Font.BOLD,Math.max(9,(int)(10*jogo.camera.getZoom()))));
+        FontMetrics fm=g.getFontMetrics();
+        int largura=fm.stringWidth(nome)+8;
+        g.setColor(new Color(25,35,42,190));
+        g.fillRoundRect((int)p.getX()-largura/2,(int)p.getY()-fm.getAscent()-4,
+                largura,fm.getHeight()+4,6,6);
+        g.setColor(Color.WHITE);
+        g.drawString(nome,(int)p.getX()-fm.stringWidth(nome)/2,(int)p.getY());
+    }
+
+    private static LinhaPropria.Pt centro(LinhaPropria.Pt[] base) {
+        double x=0,y=0;
+        for(LinhaPropria.Pt p:base){x+=p.x();y+=p.y();}
+        return new LinhaPropria.Pt(x/base.length,y/base.length);
+    }
+
+    private static void desenharPassageiros(Graphics2D g,LinhaPropria jogo,
+            LinhaPropria.Parada parada,Point2D q) {
+        int quantidade=Math.min(14,(int)Math.ceil(parada.fila/2.5));
+        if(quantidade<=0)return;
+        double escala=Math.max(0.65,Math.min(1.2,jogo.camera.getZoom()));
+        for(int i=0;i<quantidade;i++){
+            int coluna=i%7,linha=i/7;
+            double x=q.getX()-25+coluna*8;
+            double y=q.getY()-3+linha*9;
+            int r=Math.max(2,(int)(2.2*escala));
+            g.setColor(new Color(0x30343b));
+            g.fillOval((int)x-r,(int)y-r*3,r*2,r*2);
+            g.setColor(new Color[]{new Color(0x3b6f9c),new Color(0xc27b45),
+                    new Color(0x5d8060),new Color(0x8a668d),new Color(0xb5a15c)}[i%5]);
+            g.fillRoundRect((int)x-r,(int)y-r,Math.max(3,r*2),(int)(7*escala),2,2);
+        }
+    }
+
     private static <E> java.util.List<E> juntar(java.util.List<E> a,java.util.List<E> b){java.util.List<E> r=new ArrayList<>(a);r.addAll(b);return r;}
 
 }

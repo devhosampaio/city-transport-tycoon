@@ -35,7 +35,9 @@ public final class MapDataController {
                 atributos.put(tag.getAttribute("k"), tag.getAttribute("v"));
             }
 
-            if (atributos.containsKey("building")) {
+            String tipo = classificar(atributos);
+            boolean estrutura = atributos.containsKey("building") || !tipo.equals("comercial");
+            if (estrutura && pontos.length >= 3) {
                 double altura = 6;
                 try {
                     if (atributos.containsKey("height")) {
@@ -46,12 +48,45 @@ public final class MapDataController {
                 } catch (NumberFormatException ignorado) {
                     // Mantém a altura padrão quando o dado do mapa é inválido.
                 }
-                alvo.predios.add(new LinhaPropria.Predio(pontos, altura));
+                LinhaPropria.Pt[] baseReduzida = reduzirBase(pontos, 0.78);
+                alvo.predios.add(new LinhaPropria.Predio(baseReduzida, altura, tipo,
+                        atributos.getOrDefault("name", "")));
             } else {
                 alvo.ruas.add(pontos);
                 if (alvo == jogo.s) ligar(jogo, pontos);
             }
         }
+    }
+
+    private static String classificar(Map<String, String> tags) {
+        String amenity = tags.getOrDefault("amenity", "");
+        String shop = tags.getOrDefault("shop", "");
+        String aeroway = tags.getOrDefault("aeroway", "");
+        String leisure = tags.getOrDefault("leisure", "");
+        if (amenity.equals("hospital") || amenity.equals("clinic")) return "hospital";
+        if (amenity.equals("university") || amenity.equals("college")) return "universidade";
+        if (amenity.equals("school") || amenity.equals("kindergarten")) return "escola";
+        if (amenity.equals("pharmacy") || shop.equals("chemist")) return "farmacia";
+        if (shop.equals("mall") || amenity.equals("marketplace")) return "shopping";
+        if (aeroway.equals("terminal") || aeroway.equals("hangar")) return "aeroporto";
+        if (amenity.equals("fire_station") || amenity.equals("police")) return "servico";
+        if (amenity.equals("bank")) return "banco";
+        if (amenity.equals("supermarket") || shop.equals("supermarket")) return "mercado";
+        if (leisure.equals("sports_centre") || leisure.equals("stadium")) return "esporte";
+        if (tags.containsKey("building")) return "residencial";
+        return "comercial";
+    }
+
+    // Reduz a implantação em torno do centro para criar recuo entre fachada e calçada.
+    private static LinhaPropria.Pt[] reduzirBase(LinhaPropria.Pt[] pontos, double escala) {
+        double cx = 0, cy = 0;
+        for (LinhaPropria.Pt p : pontos) { cx += p.x(); cy += p.y(); }
+        cx /= pontos.length; cy /= pontos.length;
+        LinhaPropria.Pt[] reduzida = new LinhaPropria.Pt[pontos.length];
+        for (int i = 0; i < pontos.length; i++)
+            reduzida[i] = new LinhaPropria.Pt(cx + (pontos[i].x() - cx) * escala,
+                    cy + (pontos[i].y() - cy) * escala);
+        return reduzida;
     }
 
     public static void ligar(LinhaPropria jogo, LinhaPropria.Pt[] rua) {

@@ -16,7 +16,9 @@ public class LinhaPropria extends JPanel {
         double dist(Pt o) { return Math.hypot(x - o.x, y - o.y); }
     }
     record Bloco(int i, int j) implements Serializable {}
-    record Predio(Pt[] base, double altura) implements Serializable {}
+    record Predio(Pt[] base, double altura, String tipo, String nome) implements Serializable {
+        Predio(Pt[] base, double altura) { this(base, altura, "comercial", ""); }
+    }
     static class Parada implements Serializable { Pt p; double fila; Parada(Pt p) { this.p = p; } }
     static class Onibus implements Serializable { double d, espera, rumo; int sentido = 1, carga; Parada ultima; }
     static class Linha implements Serializable {
