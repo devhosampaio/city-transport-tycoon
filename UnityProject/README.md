@@ -10,7 +10,7 @@ A reconstrução em Unity fica nesta pasta. O projeto Java original permanece no
 ## Abrir
 No Unity Hub, selecione **Add project from disk** e escolha a pasta `UnityProject`.
 
-Ao abrir a cena vazia, crie um GameObject chamado `Game` e adicione o componente `GameBootstrap`. Pressione Play para gerar a cidade demonstrativa.
+Abra a pasta no Unity Hub e pressione Play. O bootstrap cria a cena de demonstração automaticamente, sem precisar montar GameObjects manualmente.
 
 ## Controles da câmera
 - Botão direito + mover mouse: orbitar
