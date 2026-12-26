@@ -23,7 +23,42 @@ public final class LandController {
 
     public static LinhaPropria.Pt maisPerto(
             Map<LinhaPropria.Pt, List<LinhaPropria.Pt>> grafo, LinhaPropria.Pt ponto) {
-        return grafo.keySet().stream()
-                .min(Comparator.comparingDouble(ponto::dist)).orElse(null);
+        LinhaPropria.Pt melhor = null;
+        LinhaPropria.Pt inicio = null;
+        LinhaPropria.Pt fim = null;
+        double menor = Double.POSITIVE_INFINITY;
+
+        // Encontra o ponto projetado mais próximo em cada segmento real de rua.
+        for (Map.Entry<LinhaPropria.Pt, List<LinhaPropria.Pt>> entrada : grafo.entrySet()) {
+            LinhaPropria.Pt a = entrada.getKey();
+            for (LinhaPropria.Pt b : entrada.getValue()) {
+                double dx = b.x() - a.x();
+                double dy = b.y() - a.y();
+                double comprimento2 = dx * dx + dy * dy;
+                if (comprimento2 == 0) continue;
+
+                double t = ((ponto.x() - a.x()) * dx + (ponto.y() - a.y()) * dy) / comprimento2;
+                t = Math.max(0, Math.min(1, t));
+                LinhaPropria.Pt projetado = new LinhaPropria.Pt(a.x() + t * dx, a.y() + t * dy);
+                double distancia = ponto.dist(projetado);
+                if (distancia < menor) {
+                    menor = distancia;
+                    melhor = projetado;
+                    inicio = a;
+                    fim = b;
+                }
+            }
+        }
+
+        if (melhor == null) return null;
+        // Insere o ponto de parada na malha para que o roteador consiga alcançá-lo.
+        if (!melhor.equals(inicio) && !melhor.equals(fim)) {
+            grafo.computeIfAbsent(melhor, k -> new java.util.ArrayList<>());
+            if (!grafo.get(melhor).contains(inicio)) grafo.get(melhor).add(inicio);
+            if (!grafo.get(melhor).contains(fim)) grafo.get(melhor).add(fim);
+            if (!grafo.get(inicio).contains(melhor)) grafo.get(inicio).add(melhor);
+            if (!grafo.get(fim).contains(melhor)) grafo.get(fim).add(melhor);
+        }
+        return melhor;
     }
 }
