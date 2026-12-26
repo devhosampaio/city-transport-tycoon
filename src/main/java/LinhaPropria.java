@@ -49,7 +49,7 @@ public class LinhaPropria extends JPanel {
     long pausaAte; // espera depois de uma falha
     final Map<Pt, List<Pt>> grafo = new HashMap<>();
     final Camera camera = new Camera();
-    static final int PIXEL = 3; // tamanho de cada "pixel" do jogo
+    static final int PIXEL = 1; // renderização em resolução nativa, sem ampliar pixels
     Point mouse, arrasto;
     boolean criandoParada, baixando;
     Linha rascunho;
@@ -125,14 +125,13 @@ public class LinhaPropria extends JPanel {
 
     protected void paintComponent(Graphics gr) {
         super.paintComponent(gr);
-        BufferedImage img = new BufferedImage(Math.max(1, getWidth() / PIXEL), Math.max(1, getHeight() / PIXEL), BufferedImage.TYPE_INT_RGB);
-        Graphics2D w = img.createGraphics();
-        w.scale(1.0 / PIXEL, 1.0 / PIXEL); // desenha pequeno, sem suavização
-        mundoPixelado(w);
-        w.dispose();
         Graphics2D g = (Graphics2D) gr.create();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g.drawImage(img, 0, 0, img.getWidth() * PIXEL, img.getHeight() * PIXEL, null);
+        // Desenha diretamente na resolução da janela. O antigo buffer em 1/3
+        // da resolução era a causa principal do aspecto pixelado da cena.
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        mundoPixelado(g);
         GameHudRenderer.desenhar(g, this);
         g.dispose();
     }
