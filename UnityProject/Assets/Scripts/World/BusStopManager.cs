@@ -10,6 +10,7 @@ namespace CityTransportTycoon
         public string Name;
         public int RoadSegmentId;
         public Vector3 Position;
+        public int WaitingPassengers;
     }
 
     /// <summary>Creates and manages bus stops attached to the road graph.</summary>
@@ -21,6 +22,23 @@ namespace CityTransportTycoon
         private Transform stopRoot;
         private Material postMaterial;
         private Material signMaterial;
+        private Material occupancyBackgroundMaterial;
+        private Material occupancyFillMaterial;
+        private readonly Dictionary<int, Transform> occupancyBars = new Dictionary<int, Transform>();
+        private float demandAccumulator;
+        private float simulationSpeed = 1f;
+
+        public int TotalWaitingPassengers
+        {
+            get
+            {
+                int total = 0;
+                for (int i = 0; i < stops.Count; i++) total += stops[i].WaitingPassengers;
+                return total;
+            }
+        }
+
+        public void SetSimulationSpeed(float multiplier) => simulationSpeed = Mathf.Max(0f, multiplier);
 
         [System.Serializable]
         private sealed class StopSaveData
@@ -40,13 +58,74 @@ namespace CityTransportTycoon
             stopRoot = root.transform;
             postMaterial = CreateMaterial("Bus stop pole", new Color(0.18f, 0.20f, 0.20f));
             signMaterial = CreateMaterial("Bus stop blue sign", new Color(0.035f, 0.28f, 0.72f));
+            occupancyBackgroundMaterial = CreateMaterial("Passenger bar background", new Color(0.12f, 0.14f, 0.15f));
+            occupancyFillMaterial = CreateMaterial("Passenger bar fill", new Color(0.18f, 0.78f, 0.34f));
             LoadFromPrefs();
+        }
+
+        private void Update()
+        {
+            float delta = Time.deltaTime * simulationSpeed;
+            if (delta <= 0f || stops.Count == 0) return;
+
+            demandAccumulator += delta;
+            while (demandAccumulator >= 1f)
+            {
+                demandAccumulator -= 1f;
+                for (int i = 0; i < stops.Count; i++)
+                {
+                    BusStopData stop = stops[i];
+                    if (stop.WaitingPassengers >= 40) continue;
+                    // Average demand: one new passenger per stop about every 40 simulated seconds.
+                    if (Random.value < 0.025f)
+                        stop.WaitingPassengers++;
+                    UpdateOccupancyBar(stop);
+                }
+            }
+        }
+
+        public bool ProcessBusArrival(BusVehicleData vehicle, IReadOnlyList<int> routeStopIds,
+            int stopId, out int boarded, out int alighted)
+        {
+            boarded = 0;
+            alighted = 0;
+            BusStopData stop = FindStop(stopId);
+            if (stop == null || vehicle == null || routeStopIds == null || routeStopIds.Count < 2)
+                return false;
+
+            if (vehicle.PassengerDestinations == null)
+                vehicle.PassengerDestinations = new List<int>();
+
+            for (int i = vehicle.PassengerDestinations.Count - 1; i >= 0; i--)
+            {
+                if (vehicle.PassengerDestinations[i] == stopId)
+                {
+                    vehicle.PassengerDestinations.RemoveAt(i);
+                    alighted++;
+                }
+            }
+
+            int freeSeats = Mathf.Max(0, vehicle.Capacity - vehicle.PassengerDestinations.Count);
+            int attempts = Mathf.Min(freeSeats, stop.WaitingPassengers);
+            for (int i = 0; i < attempts; i++)
+            {
+                int destination = ChooseDestination(routeStopIds, stopId);
+                if (destination == 0) break;
+                vehicle.PassengerDestinations.Add(destination);
+                stop.WaitingPassengers--;
+                boarded++;
+            }
+
+            UpdateOccupancyBar(stop);
+            return boarded > 0 || alighted > 0;
         }
 
         public void ClearForNewGame()
         {
             IsPlacementMode = false;
             stops.Clear();
+            occupancyBars.Clear();
+            demandAccumulator = 0f;
             if (stopRoot != null)
                 for (int i = stopRoot.childCount - 1; i >= 0; i--)
                     Object.Destroy(stopRoot.GetChild(i).gameObject);
@@ -120,6 +199,7 @@ namespace CityTransportTycoon
         {
             var save = new StopSaveData { Items = new List<BusStopData>(stops) };
             PlayerPrefs.SetString("ctt_bus_stops", JsonUtility.ToJson(save));
+            PlayerPrefs.Save();
         }
 
         private void LoadFromPrefs()
@@ -196,6 +276,60 @@ namespace CityTransportTycoon
             label.characterSize = 0.035f;
             label.color = Color.white;
             label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            var barRoot = new GameObject("Passenger queue bar");
+            barRoot.transform.SetParent(root.transform, false);
+            barRoot.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            barRoot.transform.localRotation = Quaternion.identity;
+
+            GameObject background = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            background.name = "Bar background";
+            background.transform.SetParent(barRoot.transform, false);
+            background.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            background.transform.localScale = new Vector3(1.8f, 0.08f, 0.18f);
+            background.GetComponent<Renderer>().sharedMaterial = occupancyBackgroundMaterial;
+            Object.Destroy(background.GetComponent<Collider>());
+
+            GameObject fill = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fill.name = "Bar fill";
+            fill.transform.SetParent(barRoot.transform, false);
+            fill.transform.localPosition = new Vector3(-0.88f, 0.13f, -0.005f);
+            fill.transform.localScale = new Vector3(0.01f, 0.09f, 0.16f);
+            fill.GetComponent<Renderer>().sharedMaterial = occupancyFillMaterial;
+            Object.Destroy(fill.GetComponent<Collider>());
+            occupancyBars[data.Id] = fill.transform;
+            UpdateOccupancyBar(data);
+        }
+
+        private void UpdateOccupancyBar(BusStopData stop)
+        {
+            if (stop == null || !occupancyBars.TryGetValue(stop.Id, out Transform fill)) return;
+            float ratio = Mathf.Clamp01(stop.WaitingPassengers / 40f);
+            fill.localScale = new Vector3(Mathf.Max(0.01f, 1.76f * ratio), 0.09f, 0.16f);
+            fill.localPosition = new Vector3(-0.88f + fill.localScale.x * 0.5f, 0.13f, -0.005f);
+            occupancyFillMaterial.color = Color.Lerp(new Color(0.18f, 0.78f, 0.34f), new Color(0.9f, 0.18f, 0.12f), ratio);
+        }
+
+        private BusStopData FindStop(int id)
+        {
+            for (int i = 0; i < stops.Count; i++)
+                if (stops[i].Id == id) return stops[i];
+            return null;
+        }
+
+        private static int ChooseDestination(IReadOnlyList<int> routeStopIds, int currentStopId)
+        {
+            int count = 0;
+            for (int i = 0; i < routeStopIds.Count; i++)
+                if (routeStopIds[i] != currentStopId) count++;
+            if (count == 0) return 0;
+            int choice = Random.Range(0, count);
+            for (int i = 0; i < routeStopIds.Count; i++)
+            {
+                if (routeStopIds[i] == currentStopId) continue;
+                if (choice-- == 0) return routeStopIds[i];
+            }
+            return 0;
         }
 
         private static Material CreateMaterial(string name, Color color)
