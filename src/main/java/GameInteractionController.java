@@ -47,6 +47,14 @@ public final class GameInteractionController {
         if(!jogo.vizinho(bloco)){jogo.aviso="Compre antes um bloco vizinho.";return;}
         if(jogo.s.dinheiro<valor){jogo.aviso="Dinheiro insuficiente.";return;}
         if(JOptionPane.showConfirmDialog(jogo,"Comprar por R$ "+(int)valor+"?","Bloco",JOptionPane.YES_NO_OPTION)!=0)return;
+        if (jogo.s.mapaCompleto) {
+            jogo.s.blocos.add(bloco);
+            jogo.s.dinheiro -= valor;
+            jogo.construtorCena.invalidar();
+            jogo.aviso = "Terreno comprado. O mapa da cidade já está pré-carregado.";
+            jogo.salvar();
+            return;
+        }
         Document pronto=jogo.baixados.get(bloco);
         if(pronto!=null){liberar(jogo,bloco,valor,pronto);return;}
         jogo.baixando=true;jogo.aviso="Baixando ruas e prédios...";

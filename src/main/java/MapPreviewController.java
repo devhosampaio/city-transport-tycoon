@@ -6,6 +6,7 @@ import org.w3c.dom.Document;
 public final class MapPreviewController {
     private MapPreviewController() {}
     public static void buscar(LinhaPropria jogo){
+        if (jogo.s.mapaCompleto) return;
         if(jogo.buscandoPrevia||jogo.baixando||System.currentTimeMillis()<jogo.pausaAte)return;
         boolean primeiro=jogo.s.blocos.isEmpty();
         Set<LinhaPropria.Bloco> faltam=new LinkedHashSet<>();

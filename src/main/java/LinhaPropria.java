@@ -27,6 +27,8 @@ public class LinhaPropria extends JPanel {
     static class Estado implements Serializable {
         double lat = -5.089, lon = -42.803, dinheiro = 30000, camX = 550, camY = 550;
         int entregues;
+        String cidade = "";
+        boolean mapaCompleto;
         Set<Bloco> blocos = new HashSet<>();
         Set<Long> vias = new HashSet<>();
         List<Pt[]> ruas = new ArrayList<>();

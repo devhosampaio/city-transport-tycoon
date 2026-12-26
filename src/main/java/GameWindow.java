@@ -98,7 +98,7 @@ public final class GameWindow {
 
     private static void mostrarJogo(LinhaPropria jogo) {
         JFrame janela = new JFrame("Linha Própria" +
-                (jogo.s.cidade.isBlank() ? "" : " — " + jogo.s.cidade));
+                (jogo.s.cidade == null || jogo.s.cidade.isBlank() ? "" : " — " + jogo.s.cidade));
         janela.add(jogo);
         janela.add(GameToolbar.criar(jogo), BorderLayout.SOUTH);
         janela.pack();
