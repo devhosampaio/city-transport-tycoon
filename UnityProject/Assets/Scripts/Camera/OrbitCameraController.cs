@@ -7,13 +7,12 @@ namespace CityTransportTycoon
         [SerializeField] private float distance = 105f;
         [SerializeField] private float minDistance = 18f;
         [SerializeField] private float maxDistance = 320f;
-        [SerializeField] private float orbitSpeed = 4f;
-        [SerializeField] private float panSpeed = 0.8f;
+        [SerializeField] private float moveSpeed = 42f;
         [SerializeField] private float zoomSpeed = 18f;
+        [SerializeField] private float pitch = 35.264f;
 
         private Vector3 target;
         private float yaw = 45f;
-        private float pitch = 35.264f;
         private Camera controlledCamera;
 
         private void Awake()
@@ -31,19 +30,26 @@ namespace CityTransportTycoon
 
         private void LateUpdate()
         {
-            if (Input.GetMouseButton(1))
+            // WASD moves across the ground plane relative to the current camera direction.
+            Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+            Vector3 movement = Vector3.zero;
+
+            if (Input.GetKey(KeyCode.W)) movement += forward;
+            if (Input.GetKey(KeyCode.S)) movement -= forward;
+            if (Input.GetKey(KeyCode.D)) movement += right;
+            if (Input.GetKey(KeyCode.A)) movement -= right;
+
+            if (movement.sqrMagnitude > 0.001f)
             {
-                yaw += Input.GetAxis("Mouse X") * orbitSpeed;
-                pitch -= Input.GetAxis("Mouse Y") * orbitSpeed;
-                pitch = Mathf.Clamp(pitch, 18f, 78f);
+                float zoomFactor = Mathf.Clamp(distance / 105f, 0.35f, 2.5f);
+                target += movement.normalized * moveSpeed * zoomFactor * Time.deltaTime;
             }
 
-            if (Input.GetMouseButton(2))
-            {
-                var right = transform.right;
-                var forward = Vector3.Cross(right, Vector3.up).normalized;
-                target += (-right * Input.GetAxis("Mouse X") - forward * Input.GetAxis("Mouse Y")) * panSpeed * distance * 0.025f;
-            }
+            // Rotate in fixed quarter-turns; free mouse orbit is intentionally disabled.
+            if (Input.GetKeyDown(KeyCode.E)) yaw += 90f;
+            if (Input.GetKeyDown(KeyCode.Q)) yaw -= 90f;
+            yaw = Mathf.Repeat(yaw, 360f);
 
             float scroll = Input.mouseScrollDelta.y;
             if (Mathf.Abs(scroll) > 0.001f)
