@@ -14,6 +14,9 @@ namespace CityTransportTycoon
         public int AssignedRouteId;
         public float Speed = 10f;
         public float PathDistance;
+        public List<int> PassengerDestinations = new List<int>();
+        public int LastServicedStopId;
+        public int PassengersOnboard => PassengerDestinations != null ? PassengerDestinations.Count : 0;
     }
 
     /// <summary>Owns the purchased fleet and moves assigned buses along their route paths.</summary>
@@ -29,6 +32,7 @@ namespace CityTransportTycoon
         private readonly List<BusVehicleData> vehicles = new List<BusVehicleData>();
         private readonly Dictionary<int, Transform> busVisuals = new Dictionary<int, Transform>();
         private BusRouteManager routeManager;
+        private BusStopManager stopManager;
         private Transform fleetRoot;
         private Material bodyMaterial;
         private Material windowMaterial;
@@ -39,9 +43,10 @@ namespace CityTransportTycoon
         public int VehicleCount => vehicles.Count;
         public void SetSimulationSpeed(float multiplier) => simulationSpeed = Mathf.Max(0f, multiplier);
 
-        public void Initialize(BusRouteManager routes)
+        public void Initialize(BusRouteManager routes, BusStopManager stops)
         {
             routeManager = routes;
+            stopManager = stops;
             fleetRoot = new GameObject("Bus Fleet").transform;
             fleetRoot.SetParent(transform, false);
             bodyMaterial = CreateMaterial("Bus paint - amber", new Color(0.92f, 0.48f, 0.12f));
@@ -64,6 +69,7 @@ namespace CityTransportTycoon
 
                 vehicle.PathDistance = (vehicle.PathDistance + vehicle.Speed * delta) % length;
                 UpdateBusTransform(vehicle, route.Path, vehicle.PathDistance);
+                ProcessNearbyStops(vehicle, route);
             }
         }
 
@@ -107,6 +113,7 @@ namespace CityTransportTycoon
             }
             vehicle.AssignedRouteId = routeId;
             vehicle.PathDistance = 0f;
+            vehicle.LastServicedStopId = 0;
             SaveToPrefs();
             message = vehicle.Name + " atribuído à " + route.Name + ".";
             return true;
@@ -189,6 +196,47 @@ namespace CityTransportTycoon
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.001f)
                 root.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        }
+
+        private void ProcessNearbyStops(BusVehicleData vehicle, BusRouteData route)
+        {
+            if (stopManager == null || route.StopIds == null) return;
+            Transform busTransform;
+            if (!busVisuals.TryGetValue(vehicle.Id, out busTransform) || !busTransform.gameObject.activeSelf) return;
+
+            int nearbyStopId = 0;
+            IReadOnlyList<BusStopData> stops = stopManager.Stops;
+            for (int i = 0; i < route.StopIds.Count; i++)
+            {
+                int stopId = route.StopIds[i];
+                BusStopData stop = null;
+                for (int s = 0; s < stops.Count; s++)
+                    if (stops[s].Id == stopId) { stop = stops[s]; break; }
+                if (stop != null && Vector3.Distance(busTransform.position, stop.Position) <= 4.5f)
+                {
+                    nearbyStopId = stopId;
+                    break;
+                }
+            }
+
+            if (nearbyStopId == 0)
+            {
+                if (vehicle.LastServicedStopId != 0)
+                {
+                    BusStopData lastStop = null;
+                    for (int i = 0; i < stops.Count; i++)
+                        if (stops[i].Id == vehicle.LastServicedStopId) { lastStop = stops[i]; break; }
+                    if (lastStop == null || Vector3.Distance(busTransform.position, lastStop.Position) > 9f)
+                        vehicle.LastServicedStopId = 0;
+                }
+                return;
+            }
+
+            if (vehicle.LastServicedStopId == nearbyStopId) return;
+            vehicle.LastServicedStopId = nearbyStopId;
+            if (stopManager.ProcessBusArrival(vehicle, route.StopIds, nearbyStopId, out int boarded, out int alighted)
+                && (boarded > 0 || alighted > 0))
+                SaveToPrefs();
         }
 
         private static float GetPathLength(List<Vector3> path)
