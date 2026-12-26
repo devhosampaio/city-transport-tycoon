@@ -15,6 +15,7 @@ namespace CityTransportTycoon
     /// <summary>Builds, draws and saves bus routes using the road graph and placed stops.</summary>
     public sealed class BusRouteManager : MonoBehaviour
     {
+        [System.Serializable]
         private sealed class RouteSaveData
         {
             public List<BusRouteData> Routes = new List<BusRouteData>();
