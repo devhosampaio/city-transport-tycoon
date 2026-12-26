@@ -24,6 +24,10 @@ namespace CityTransportTycoon
             if (generateDemoCity)
                 ProceduralCityGenerator.Generate(transform, citySeed);
 
+            // Build the navigable graph used by future stop placement and bus route tools.
+            var roadNetwork = gameObject.AddComponent<RoadNetwork>();
+            roadNetwork.BuildDemoNetwork();
+
             var cameraController = CreateCamera();
             var gameFlow = gameObject.AddComponent<GameFlowController>();
             gameFlow.Initialize(cameraController);
