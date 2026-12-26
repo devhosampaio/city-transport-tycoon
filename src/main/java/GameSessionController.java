@@ -7,6 +7,28 @@ import org.w3c.dom.Document;
 public final class GameSessionController {
     private GameSessionController() {}
 
+    /** Inicia a cidade sem baixar seus dados por inteiro. Os blocos são carregados
+     * sob demanda pelo MapPreviewController enquanto o jogador explora o mapa. */
+    public static void iniciarCidadeProgressiva(LinhaPropria jogo, MapService.Cidade cidade) {
+        jogo.limparPrevia();
+        jogo.buscandoPrevia = false;
+        jogo.baixando = false;
+        jogo.s = new LinhaPropria.Estado();
+        jogo.s.lat = cidade.latitude();
+        jogo.s.lon = cidade.longitude();
+        jogo.s.camX = 550;
+        jogo.s.camY = 550;
+        jogo.s.cidade = cidade.nome() + ", " + cidade.estado();
+        jogo.s.mapaCompleto = false;
+        jogo.s.versaoImplantacaoPredios = 2;
+        jogo.grafo.clear();
+        jogo.rascunho = null;
+        jogo.pausaAte = 0;
+        jogo.filtro = null;
+        jogo.aviso = "Cidade localizada. Baixando a primeira área do mapa...";
+        jogo.salvar();
+    }
+
     public static void iniciarCidade(LinhaPropria jogo, MapService.Cidade cidade,
             Document documento) {
         jogo.limparPrevia();
@@ -48,8 +70,7 @@ public final class GameSessionController {
         new SwingWorker<Void, String>() {
             @Override protected Void doInBackground() throws Exception {
                 MapService.Cidade local = MapService.buscarCidade(cidade.getText(), estado.getText());
-                Document mapa = MapService.baixarCidade(local, mensagem -> publish(mensagem));
-                GameSessionController.iniciarCidade(jogo, local, mapa);
+                GameSessionController.iniciarCidadeProgressiva(jogo, local);
                 return null;
             }
             @Override protected void process(List<String> mensagens) {
