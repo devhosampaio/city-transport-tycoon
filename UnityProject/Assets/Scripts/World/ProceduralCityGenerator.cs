@@ -16,7 +16,9 @@ namespace CityTransportTycoon
 
             var ground = CreateMaterial("Ground - grass", new Color(0.30f, 0.39f, 0.27f), 0.95f);
             var asphalt = CreateMaterial("Road - asphalt", new Color(0.105f, 0.12f, 0.13f), 0.92f);
-            var sidewalk = CreateMaterial("Sidewalk - concrete", new Color(0.57f, 0.57f, 0.53f), 0.82f);
+            var sidewalk = CreateMaterial("Sidewalk - concrete", new Color(0.62f, 0.62f, 0.58f), 0.92f);
+            var sidewalkJoint = CreateMaterial("Sidewalk - joints", new Color(0.43f, 0.44f, 0.42f), 1f);
+            var curbMaterial = CreateMaterial("Sidewalk - curb", new Color(0.72f, 0.71f, 0.66f), 0.9f);
             var concrete = CreateMaterial("Building - plaster", new Color(0.72f, 0.69f, 0.62f), 0.82f);
             var warmPaint = CreateMaterial("Building - warm paint", new Color(0.72f, 0.48f, 0.31f), 0.82f);
             var coolPaint = CreateMaterial("Building - cool paint", new Color(0.48f, 0.61f, 0.62f), 0.82f);
@@ -34,7 +36,7 @@ namespace CityTransportTycoon
             CreateCube("Terrain", new Vector3(0f, -0.65f, 0f),
                 new Vector3(citySize + 80f, 1f, citySize + 80f), ground, root.transform);
 
-            // Streets, sidewalks and dashed center lines.
+            // Streets, sidewalks, curb edges and concrete slab joints.
             for (int i = 0; i <= BlocksPerSide; i++)
             {
                 float p = start + i * BlockSize;
@@ -51,6 +53,28 @@ namespace CityTransportTycoon
                     new Vector3(3.6f, 0.22f, citySize + RoadWidth), sidewalk, root.transform);
                 CreateCube("Sidewalk - vertical west", new Vector3(p - RoadWidth * 0.5f - 1.8f, 0.02f, 0f),
                     new Vector3(3.6f, 0.22f, citySize + RoadWidth), sidewalk, root.transform);
+
+                // Concrete slabs and raised curb strips make sidewalks read as pavement.
+                for (float seam = start + 3f; seam < start + citySize + 4f; seam += 3.6f)
+                {
+                    CreateCube("Sidewalk joint - horizontal north", new Vector3(seam, 0.132f, p + RoadWidth * 0.5f + 1.8f),
+                        new Vector3(0.045f, 0.012f, 3.45f), sidewalkJoint, root.transform);
+                    CreateCube("Sidewalk joint - horizontal south", new Vector3(seam, 0.132f, p - RoadWidth * 0.5f - 1.8f),
+                        new Vector3(0.045f, 0.012f, 3.45f), sidewalkJoint, root.transform);
+                    CreateCube("Sidewalk joint - vertical east", new Vector3(p + RoadWidth * 0.5f + 1.8f, 0.132f, seam),
+                        new Vector3(3.45f, 0.012f, 0.045f), sidewalkJoint, root.transform);
+                    CreateCube("Sidewalk joint - vertical west", new Vector3(p - RoadWidth * 0.5f - 1.8f, 0.132f, seam),
+                        new Vector3(3.45f, 0.012f, 0.045f), sidewalkJoint, root.transform);
+                }
+
+                CreateCube("Curb - horizontal north", new Vector3(0f, 0.16f, p + RoadWidth * 0.5f),
+                    new Vector3(citySize + RoadWidth, 0.24f, 0.22f), curbMaterial, root.transform);
+                CreateCube("Curb - horizontal south", new Vector3(0f, 0.16f, p - RoadWidth * 0.5f),
+                    new Vector3(citySize + RoadWidth, 0.24f, 0.22f), curbMaterial, root.transform);
+                CreateCube("Curb - vertical east", new Vector3(p + RoadWidth * 0.5f, 0.16f, 0f),
+                    new Vector3(0.22f, 0.24f, citySize + RoadWidth), curbMaterial, root.transform);
+                CreateCube("Curb - vertical west", new Vector3(p - RoadWidth * 0.5f, 0.16f, 0f),
+                    new Vector3(0.22f, 0.24f, citySize + RoadWidth), curbMaterial, root.transform);
 
                 for (float mark = start + 7f; mark < start + citySize - 4f; mark += 12f)
                 {
@@ -96,36 +120,38 @@ namespace CityTransportTycoon
                 {
                     int lotX = lotOrder[b, 0];
                     int lotZ = lotOrder[b, 1];
-                    float lotCenterX = (lotX == 0 ? -5.1f : 5.1f);
-                    float lotCenterZ = (lotZ == 0 ? -5.1f : 5.1f);
-                    float width = 6.2f + (float)random.NextDouble() * 1.5f;
-                    float depth = 6.2f + (float)random.NextDouble() * 1.5f;
-                    float height = 7f + (float)random.NextDouble() * 32f;
-                    float px = cx + lotCenterX + ((float)random.NextDouble() - 0.5f) * 0.7f;
-                    float pz = cz + lotCenterZ + ((float)random.NextDouble() - 0.5f) * 0.7f;
+                    float lotCenterX = (lotX == 0 ? -5.2f : 5.2f);
+                    float lotCenterZ = (lotZ == 0 ? -5.2f : 5.2f);
+                    float width = 7.0f + (float)random.NextDouble() * 1.0f;
+                    float depth = 7.0f + (float)random.NextDouble() * 1.0f;
+                    // Keep building proportions believable: low and mid-rise blocks, not thin towers.
+                    float height = 6.5f + (float)random.NextDouble() * 12.5f;
+                    float px = cx + lotCenterX + ((float)random.NextDouble() - 0.5f) * 0.25f;
+                    float pz = cz + lotCenterZ + ((float)random.NextDouble() - 0.5f) * 0.25f;
                     Material facade = random.Next(0, 3) == 0 ? warmPaint :
                         (random.Next(0, 2) == 0 ? coolPaint : concrete);
 
                     var building = CreateCube("Building", new Vector3(px, height * 0.5f, pz),
                         new Vector3(width, height, depth), facade, root.transform);
-                    building.transform.rotation = Quaternion.Euler(0f, random.Next(0, 4) * 90f, 0f);
+                    // Keep lot-aligned geometry so facade details stay flush with the walls.
+                    building.transform.rotation = Quaternion.identity;
 
                     // Windows and frames on the street-facing facade.
-                    int columns = Mathf.Clamp(Mathf.FloorToInt(width / 2.5f), 2, 5);
-                    int rows = Mathf.Clamp(Mathf.FloorToInt((height - 2f) / 3.1f), 1, 8);
-                    float windowWidth = Mathf.Min(1.15f, (width - 1.4f) / columns * 0.62f);
-                    float windowHeight = Mathf.Min(1.65f, (height - 2f) / rows * 0.58f);
+                    int columns = 2;
+                    int rows = Mathf.Clamp(Mathf.FloorToInt((height - 1.8f) / 3.0f), 1, 5);
+                    float windowWidth = 0.95f;
+                    float windowHeight = 1.15f;
                     for (int row = 0; row < rows; row++)
                     for (int col = 0; col < columns; col++)
                     {
-                        float wx = -width * 0.5f + (col + 0.5f) * width / columns;
-                        float wy = 1.65f + row * ((height - 2.2f) / rows);
+                        float wx = (col == 0 ? -1.75f : 1.75f);
+                        float wy = 1.8f + row * 2.9f;
                         CreateLocalCube("Window frame", building.transform,
                             new Vector3(wx, wy, -depth * 0.5f - 0.055f),
-                            new Vector3(windowWidth + 0.18f, windowHeight + 0.18f, 0.09f), windowFrame);
+                            new Vector3(windowWidth + 0.12f, windowHeight + 0.12f, 0.07f), windowFrame);
                         CreateLocalCube("Window glass", building.transform,
                             new Vector3(wx, wy, -depth * 0.5f - 0.11f),
-                            new Vector3(windowWidth, windowHeight, 0.055f), glass);
+                            new Vector3(windowWidth, windowHeight, 0.045f), glass);
                     }
 
                     CreateLocalCube("Entrance door", building.transform,
@@ -141,11 +167,12 @@ namespace CityTransportTycoon
                     }
                 }
 
-                // Street trees and a simple lamp on the block frontage.
+                // Trees occupy fixed corner pockets, never random positions inside building lots.
                 if (random.NextDouble() > 0.18)
                 {
-                    float tx = cx + ((float)random.NextDouble() - 0.5f) * 23f;
-                    float tz = cz + ((float)random.NextDouble() - 0.5f) * 23f;
+                    bool farCorner = random.Next(0, 2) == 0;
+                    float tx = cx + (farCorner ? 14f : -14f);
+                    float tz = cz + (farCorner ? -14f : 14f);
                     CreateCube("Tree trunk", new Vector3(tx, 1.8f, tz),
                         new Vector3(0.55f, 3.6f, 0.55f), trunk, root.transform);
                     var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
