@@ -291,31 +291,8 @@ public class LinhaPropria extends JPanel {
         g.dispose();
     }
 
-    void buscarCidade() {
-        if (!s.paradas.isEmpty() && JOptionPane.showConfirmDialog(this, "Mudar de cidade apaga a partida. Continuar?", "Cidade", JOptionPane.YES_NO_OPTION) != 0) return;
-        String nome = JOptionPane.showInputDialog(this, "Cidade, estado:");
-        if (nome == null || nome.isBlank()) return;
-        try {
-            MapService.Coordenadas cidade = MapService.buscarCidade(nome);
-            s = new Estado(); grafo.clear(); rascunho = null; pausaAte = 0;
-            s.lat = cidade.latitude();
-            s.lon = cidade.longitude();
-            s.camX = s.camY = 550;
-            limparPrevia();
-            aviso = "Cidade: " + nome + ". Carregando o primeiro lote…";
-        } catch (Exception e) { aviso = "Cidade não encontrada."; }
-    }
-
-    void salvar() {
-        try { SaveManager.salvar(SAVE, s); }
-        catch (IOException e) { aviso = "Não foi possível salvar."; }
-    }
-    void abrir() {
-        if (!SAVE.exists()) return;
-        try {
-            s = SaveManager.carregar(SAVE);
-            s.ruas.forEach(this::ligar);
-        } catch (Exception e) { aviso = "Não consegui ler a partida salva."; }
-    }
+    void buscarCidade() { GameSessionController.buscarCidade(this); }
+    void salvar() { GameSessionController.salvar(this); }
+    void abrir() { GameSessionController.abrir(this); }
 
 }
