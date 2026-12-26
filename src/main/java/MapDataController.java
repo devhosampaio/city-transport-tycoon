@@ -36,7 +36,10 @@ public final class MapDataController {
             }
 
             String tipo = classificar(atributos);
-            boolean estrutura = atributos.containsKey("building") || !tipo.equals("comercial");
+            boolean pontoInteresse = atributos.containsKey("amenity")
+                    || atributos.containsKey("shop") || atributos.containsKey("aeroway")
+                    || atributos.containsKey("leisure");
+            boolean estrutura = atributos.containsKey("building") || pontoInteresse;
             if (estrutura && pontos.length >= 3) {
                 double altura = 6;
                 try {
@@ -51,11 +54,19 @@ public final class MapDataController {
                 LinhaPropria.Pt[] baseReduzida = reduzirBase(pontos, 0.66);
                 alvo.predios.add(new LinhaPropria.Predio(baseReduzida, altura, tipo,
                         atributos.getOrDefault("name", "")));
-            } else {
+            } else if (atributos.containsKey("highway")) {
                 alvo.ruas.add(pontos);
-                if (alvo == jogo.s) ligar(jogo, pontos);
+                if (alvo == jogo.s && permiteOnibus(atributos.get("highway")))
+                    ligar(jogo, pontos);
             }
         }
+    }
+
+    private static boolean permiteOnibus(String via) {
+        return Set.of("motorway", "motorway_link", "trunk", "trunk_link",
+                "primary", "primary_link", "secondary", "secondary_link",
+                "tertiary", "tertiary_link", "unclassified", "residential",
+                "living_street", "service", "road").contains(via);
     }
 
     private static String classificar(Map<String, String> tags) {
