@@ -75,11 +75,11 @@ public final class WorldRenderer {
         // Meio-fio delimitando a pista.
         g.setStroke(new BasicStroke((float)(via+18*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x777773));
-        for(LinhaPropria.Pt[] rua:ruas)g.draw(forma(jogo,0,rua));
+        for(LinhaPropria.Pt[] rua:ruas)if(ruaVisivel(jogo,rua))g.draw(forma(jogo,0,rua));
         // Asfalto.
         g.setStroke(new BasicStroke(via,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x55555c));
-        for(LinhaPropria.Pt[] rua:ruas)g.draw(forma(jogo,0,rua));
+        for(LinhaPropria.Pt[] rua:ruas)if(ruaVisivel(jogo,rua))g.draw(forma(jogo,0,rua));
         g.setStroke(new BasicStroke(4));
         for(LinhaPropria.Linha l:jogo.s.linhas){g.setColor(l.cor);g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));}
         for(WorldSceneBuilder.Cena c:jogo.cena()){

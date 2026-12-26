@@ -175,7 +175,7 @@ public final class MapService {
                                         .getTextContent().trim());
                             java.nio.file.Files.write(arquivo.toPath(), serializar(parte));
                             break;
-                        } catch (Exception e) { falha = e; }
+                        } catch (Exception e) { falha = e; parte = null; }
                     }
                     if (parte == null) throw new IOException("Falha ao baixar uma área da cidade: "
                             + (falha == null ? "erro desconhecido" : falha.getMessage()), falha);
