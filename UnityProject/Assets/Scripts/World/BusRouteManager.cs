@@ -53,6 +53,16 @@ namespace CityTransportTycoon
             LoadFromPrefs();
         }
 
+        public void ClearForNewGame()
+        {
+            routes.Clear();
+            draftStopIds.Clear();
+            if (routeRoot != null)
+                for (int i = routeRoot.childCount - 1; i >= 0; i--)
+                    Object.Destroy(routeRoot.GetChild(i).gameObject);
+            PlayerPrefs.DeleteKey("ctt_bus_routes");
+        }
+
         public bool AddStopToDraft(int stopId, out string message)
         {
             if (stopManager == null || FindStop(stopId) == null)
