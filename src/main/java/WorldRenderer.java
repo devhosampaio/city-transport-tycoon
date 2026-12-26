@@ -72,11 +72,11 @@ public final class WorldRenderer {
         for(LinhaPropria.Pt[] rua:ruas)
             if(ruaVisivel(jogo,rua))ruasVisiveis.add(forma(jogo,0,rua));
         // Calçadas contínuas dos dois lados de cada via.
-        g.setStroke(new BasicStroke((float)(via+34*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke((float)(via+20*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0xbebdb5));
         for(Path2D rua:ruasVisiveis)g.draw(rua);
         // Meio-fio delimitando a pista.
-        g.setStroke(new BasicStroke((float)(via+18*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke((float)(via+10*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.setColor(new Color(0x777773));
         for(Path2D rua:ruasVisiveis)g.draw(rua);
         // Asfalto.
@@ -89,7 +89,7 @@ public final class WorldRenderer {
             Point2D q=tela(jogo,c.predio()!=null?c.predio().base()[0]:c.arvore(),0);
             if(q.getX() < -200||q.getX()>jogo.getWidth()+200||q.getY() < -100||q.getY()>jogo.getHeight()+300)continue;
             if(c.predio()!=null){
-                int cor=Math.abs(Arrays.hashCode(c.predio().base()));
+                int cor=Arrays.hashCode(c.predio().base());
                 Color parede=paredePorTipo(c.predio().tipo(),cor);
                 Color telhado=telhadoPorTipo(c.predio().tipo(),cor);
                 double altura=Math.max(13,c.predio().altura());
@@ -130,7 +130,7 @@ public final class WorldRenderer {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial",Font.BOLD,13));
             g.drawString("P",(int)q.getX()-4,(int)q.getY()-25);
-            desenharPassageiros(g,jogo,p,q);
+            desenharIndicadorFila(g,jogo,p,q);
         }
     }
 
@@ -141,7 +141,7 @@ public final class WorldRenderer {
         if ("shopping".equals(tipo)) return new Color(0xb8c5c9);
         if ("aeroporto".equals(tipo)) return new Color(0xb8c4c8);
         if ("farmacia".equals(tipo)) return new Color(0xe5e2d7);
-        return RenderAssets.PAREDES[semente%RenderAssets.PAREDES.length];
+        return RenderAssets.PAREDES[Math.floorMod(semente,RenderAssets.PAREDES.length)];
     }
 
     private static Color telhadoPorTipo(String tipo,int semente) {
@@ -151,7 +151,7 @@ public final class WorldRenderer {
         if ("shopping".equals(tipo)) return new Color(0x657f91);
         if ("aeroporto".equals(tipo)) return new Color(0x87969b);
         if ("farmacia".equals(tipo)) return new Color(0x3d8b78);
-        return RenderAssets.TELHADOS[semente%RenderAssets.TELHADOS.length];
+        return RenderAssets.TELHADOS[Math.floorMod(semente,RenderAssets.TELHADOS.length)];
     }
 
     private static void desenharIdentificacao(Graphics2D g,LinhaPropria jogo,
@@ -176,22 +176,26 @@ public final class WorldRenderer {
         return new LinhaPropria.Pt(x/base.length,y/base.length);
     }
 
-    private static void desenharPassageiros(Graphics2D g,LinhaPropria jogo,
+    private static void desenharIndicadorFila(Graphics2D g,LinhaPropria jogo,
             LinhaPropria.Parada parada,Point2D q) {
-        int quantidade=Math.min(14,(int)Math.ceil(parada.fila/2.5));
-        if(quantidade<=0)return;
-        double escala=Math.max(0.65,Math.min(1.2,jogo.camera.getZoom()));
-        for(int i=0;i<quantidade;i++){
-            int coluna=i%7,linha=i/7;
-            double x=q.getX()-25+coluna*8;
-            double y=q.getY()-3+linha*9;
-            int r=Math.max(2,(int)(2.2*escala));
-            g.setColor(new Color(0x30343b));
-            g.fillOval((int)x-r,(int)y-r*3,r*2,r*2);
-            g.setColor(new Color[]{new Color(0x3b6f9c),new Color(0xc27b45),
-                    new Color(0x5d8060),new Color(0x8a668d),new Color(0xb5a15c)}[i%5]);
-            g.fillRoundRect((int)x-r,(int)y-r,Math.max(3,r*2),(int)(7*escala),2,2);
-        }
+        double capacidade=60.0;
+        double ocupacao=Math.max(0,Math.min(1,parada.fila/capacidade));
+        int largura=Math.max(13,(int)(25*Math.max(0.7,jogo.camera.getZoom())));
+        int altura=Math.max(3,(int)(5*Math.max(0.7,jogo.camera.getZoom())));
+        int x=(int)q.getX()-largura/2;
+        int y=(int)q.getY()+3;
+
+        g.setColor(new Color(0x263238));
+        g.fillRoundRect(x-1,y-1,largura+2,altura+2,3,3);
+        g.setColor(new Color(0xd7dedb));
+        g.fillRoundRect(x,y,largura,altura,2,2);
+        if(ocupacao<=0)return;
+
+        // Verde com pouca fila, amarelo no meio e vermelho quando a parada enche.
+        float hue=(float)(0.33*(1.0-ocupacao));
+        g.setColor(Color.getHSBColor(hue,0.88f,0.88f));
+        int preenchido=Math.max(1,(int)Math.round(largura*ocupacao));
+        g.fillRoundRect(x,y,preenchido,altura,2,2);
     }
 
     private static boolean ruaVisivel(LinhaPropria jogo, LinhaPropria.Pt[] rua) {

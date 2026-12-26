@@ -45,11 +45,11 @@ public final class WorldSceneBuilder {
         // sem deslocar nem alterar a malha viária real do OpenStreetMap.
         for (LinhaPropria.Bloco bloco : jogo.s.blocos) {
             Random edificios = new Random(bloco.i() * 104729L + bloco.j() * 13007L);
-            for (int n = 0; n < 18; n++) {
-                double x = (bloco.i() + 0.08 + edificios.nextDouble() * 0.84) * LinhaPropria.T;
-                double y = (bloco.j() + 0.08 + edificios.nextDouble() * 0.84) * LinhaPropria.T;
-                double largura = 48 + edificios.nextDouble() * 52;
-                double profundidade = 42 + edificios.nextDouble() * 48;
+            for (int n = 0; n < 65; n++) {
+                double x = (bloco.i() + 0.04 + edificios.nextDouble() * 0.92) * LinhaPropria.T;
+                double y = (bloco.j() + 0.04 + edificios.nextDouble() * 0.92) * LinhaPropria.T;
+                double largura = 34 + edificios.nextDouble() * 42;
+                double profundidade = 30 + edificios.nextDouble() * 40;
                 LinhaPropria.Pt[] base = {
                     new LinhaPropria.Pt(x-largura/2,y-profundidade/2),
                     new LinhaPropria.Pt(x+largura/2,y-profundidade/2),
@@ -109,8 +109,8 @@ public final class WorldSceneBuilder {
         double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
         double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
         for(LinhaPropria.Pt p:base){minX=Math.min(minX,p.x());maxX=Math.max(maxX,p.x());minY=Math.min(minY,p.y());maxY=Math.max(maxY,p.y());}
-        for(double x=minX-24;x<=maxX+24;x+=20)
-            for(double y=minY-24;y<=maxY+24;y+=20)
+        for(double x=minX-14;x<=maxX+14;x+=20)
+            for(double y=minY-14;y<=maxY+14;y+=20)
                 if(ocupado.contains(new LinhaPropria.Bloco((int)Math.floor(x/20),(int)Math.floor(y/20))))return false;
         return true;
     }
@@ -119,18 +119,14 @@ public final class WorldSceneBuilder {
         double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
         double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
         for(LinhaPropria.Pt p:base){minX=Math.min(minX,p.x());maxX=Math.max(maxX,p.x());minY=Math.min(minY,p.y());maxY=Math.max(maxY,p.y());}
-        for(double x=minX-20;x<=maxX+20;x+=20)
-            for(double y=minY-20;y<=maxY+20;y+=20)
+        for(double x=minX-8;x<=maxX+8;x+=20)
+            for(double y=minY-8;y<=maxY+8;y+=20)
                 celulas.add(new LinhaPropria.Bloco((int)Math.floor(x/20),(int)Math.floor(y/20)));
     }
 
     private static void marcar(Set<LinhaPropria.Bloco> celulas, LinhaPropria.Pt ponto) {
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                celulas.add(new LinhaPropria.Bloco(
-                        (int) Math.floor(ponto.x() / 20) + i,
-                        (int) Math.floor(ponto.y() / 20) + j));
-            }
-        }
+        celulas.add(new LinhaPropria.Bloco(
+                (int) Math.floor(ponto.x() / 20),
+                (int) Math.floor(ponto.y() / 20)));
     }
 }
