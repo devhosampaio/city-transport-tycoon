@@ -33,6 +33,13 @@ public final class GameToolbar {
                 jogo.velocidade = jogo.velocidade == 1 ? 3 : jogo.velocidade == 3 ? 0 : 1);
         botao(jogo, barra, "⌕ Cidade", jogo::buscarCidade);
         botao(jogo, barra, "↺ Recomeçar", () -> GameSessionController.reiniciar(jogo));
+        JButton musica = new JButton(BackgroundMusic.isEnabled() ? "♫ Música: ligada" : "♫ Música: desligada");
+        musica.setFocusPainted(false);
+        musica.addActionListener(e -> {
+            BackgroundMusic.toggle();
+            musica.setText(BackgroundMusic.isEnabled() ? "♫ Música: ligada" : "♫ Música: desligada");
+        });
+        barra.add(musica);
         return barra;
     }
 
