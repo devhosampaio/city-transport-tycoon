@@ -48,7 +48,7 @@ public final class MapDataController {
                 } catch (NumberFormatException ignorado) {
                     // Mantém a altura padrão quando o dado do mapa é inválido.
                 }
-                LinhaPropria.Pt[] baseReduzida = reduzirBase(pontos, 0.78);
+                LinhaPropria.Pt[] baseReduzida = reduzirBase(pontos, 0.66);
                 alvo.predios.add(new LinhaPropria.Predio(baseReduzida, altura, tipo,
                         atributos.getOrDefault("name", "")));
             } else {

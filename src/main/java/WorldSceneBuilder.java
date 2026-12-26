@@ -9,15 +9,16 @@ public final class WorldSceneBuilder {
             LinhaPropria.Pt arvore, boolean detalhe) {}
 
     private List<Cena> cache;
-    private int quantidadeVias = -1;
+    private int assinatura = Integer.MIN_VALUE;
 
-    public void invalidar(){cache=null;quantidadeVias=-1;}
+    public void invalidar(){cache=null;assinatura=Integer.MIN_VALUE;}
 
     public List<Cena> construir(LinhaPropria jogo) {
-        int totalVias = jogo.s.vias.size() + jogo.previa.vias.size();
-        if (cache != null && quantidadeVias == totalVias) return cache;
+        int novaAssinatura = Objects.hash(jogo.s.vias.size(), jogo.previa.vias.size(),
+                jogo.s.blocos.size(), jogo.s.predios.size(), jogo.previa.predios.size());
+        if (cache != null && assinatura == novaAssinatura) return cache;
 
-        quantidadeVias = totalVias;
+        assinatura = novaAssinatura;
         cache = new ArrayList<>();
         Set<LinhaPropria.Bloco> ocupado = new HashSet<>();
 
@@ -34,17 +35,43 @@ public final class WorldSceneBuilder {
 
         Set<LinhaPropria.Predio> proprios = new HashSet<>(jogo.s.predios);
         for (LinhaPropria.Predio predio : juntar(jogo.s.predios, jogo.previa.predios)) {
-            for (LinhaPropria.Pt ponto : predio.base()) marcar(ocupado, ponto);
+            marcarBase(ocupado, predio.base());
             LinhaPropria.Pt origem = predio.base()[0];
             cache.add(new Cena(origem.x() + origem.y(), predio, null,
                     proprios.contains(predio)));
+        }
+
+        // Preenche áreas livres dos lotes comprados com construções fictícias,
+        // sem deslocar nem alterar a malha viária real do OpenStreetMap.
+        for (LinhaPropria.Bloco bloco : jogo.s.blocos) {
+            Random edificios = new Random(bloco.i() * 104729L + bloco.j() * 13007L);
+            for (int n = 0; n < 18; n++) {
+                double x = (bloco.i() + 0.08 + edificios.nextDouble() * 0.84) * LinhaPropria.T;
+                double y = (bloco.j() + 0.08 + edificios.nextDouble() * 0.84) * LinhaPropria.T;
+                double largura = 48 + edificios.nextDouble() * 52;
+                double profundidade = 42 + edificios.nextDouble() * 48;
+                LinhaPropria.Pt[] base = {
+                    new LinhaPropria.Pt(x-largura/2,y-profundidade/2),
+                    new LinhaPropria.Pt(x+largura/2,y-profundidade/2),
+                    new LinhaPropria.Pt(x+largura/2,y+profundidade/2),
+                    new LinhaPropria.Pt(x-largura/2,y+profundidade/2)
+                };
+                if (!livre(ocupado, base)) continue;
+                String tipo = tipoFicticio(edificios.nextDouble());
+                double altura = tipo.equals("hospital") || tipo.equals("universidade")
+                        || tipo.equals("shopping") ? 18 + edificios.nextDouble()*18
+                        : 7 + edificios.nextDouble()*16;
+                LinhaPropria.Predio predio = new LinhaPropria.Predio(base, altura, tipo, "");
+                marcarBase(ocupado, base);
+                cache.add(new Cena(x+y, predio, null, false));
+            }
         }
 
         Set<LinhaPropria.Bloco> blocosComMapa = new HashSet<>(jogo.s.blocos);
         blocosComMapa.addAll(jogo.baixados.keySet());
         for (LinhaPropria.Bloco bloco : blocosComMapa) {
             Random aleatorio = new Random(bloco.i() * 7919L + bloco.j());
-            for (int n = 0; n < 500; n++) {
+            for (int n = 0; n < 260; n++) {
                 LinhaPropria.Pt ponto = new LinhaPropria.Pt(
                         (bloco.i() + aleatorio.nextDouble()) * LinhaPropria.T,
                         (bloco.j() + aleatorio.nextDouble()) * LinhaPropria.T);
@@ -65,6 +92,36 @@ public final class WorldSceneBuilder {
         List<E> resultado = new ArrayList<>(a);
         resultado.addAll(b);
         return resultado;
+    }
+
+    private static String tipoFicticio(double sorte) {
+        if (sorte < 0.025) return "aeroporto";
+        if (sorte < 0.075) return "hospital";
+        if (sorte < 0.13) return "universidade";
+        if (sorte < 0.22) return "escola";
+        if (sorte < 0.34) return "shopping";
+        if (sorte < 0.43) return "farmacia";
+        if (sorte < 0.52) return "mercado";
+        return "residencial";
+    }
+
+    private static boolean livre(Set<LinhaPropria.Bloco> ocupado, LinhaPropria.Pt[] base) {
+        double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
+        double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
+        for(LinhaPropria.Pt p:base){minX=Math.min(minX,p.x());maxX=Math.max(maxX,p.x());minY=Math.min(minY,p.y());maxY=Math.max(maxY,p.y());}
+        for(double x=minX-24;x<=maxX+24;x+=20)
+            for(double y=minY-24;y<=maxY+24;y+=20)
+                if(ocupado.contains(new LinhaPropria.Bloco((int)Math.floor(x/20),(int)Math.floor(y/20))))return false;
+        return true;
+    }
+
+    private static void marcarBase(Set<LinhaPropria.Bloco> celulas,LinhaPropria.Pt[] base) {
+        double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
+        double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
+        for(LinhaPropria.Pt p:base){minX=Math.min(minX,p.x());maxX=Math.max(maxX,p.x());minY=Math.min(minY,p.y());maxY=Math.max(maxY,p.y());}
+        for(double x=minX-20;x<=maxX+20;x+=20)
+            for(double y=minY-20;y<=maxY+20;y+=20)
+                celulas.add(new LinhaPropria.Bloco((int)Math.floor(x/20),(int)Math.floor(y/20)));
     }
 
     private static void marcar(Set<LinhaPropria.Bloco> celulas, LinhaPropria.Pt ponto) {
