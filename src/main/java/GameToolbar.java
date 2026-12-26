@@ -29,17 +29,7 @@ public final class GameToolbar {
                 jogo.concluirLinha();
             }
         });
-        botao(jogo, barra, "▣ + Ônibus (R$ 6000)", () -> {
-            if (jogo.s.linhas.isEmpty() || jogo.s.dinheiro < 6000) {
-                jogo.aviso = "É preciso ter uma linha e R$ 6000.";
-                return;
-            }
-            LinhaPropria.Linha linha = jogo.s.linhas.stream()
-                    .min(java.util.Comparator.comparingInt(x -> x.onibus.size())).get();
-            jogo.s.dinheiro -= 6000;
-            linha.onibus.add(new LinhaPropria.Onibus());
-            jogo.aviso = "Ônibus adicionado.";
-        });
+        botao(jogo, barra, "▣ + Ônibus (R$ 6000)", () -> TransitFleetController.adicionarOnibus(jogo));
         botao(jogo, barra, "◷ Velocidade", () ->
                 jogo.velocidade = jogo.velocidade == 1 ? 3 : jogo.velocidade == 3 ? 0 : 1);
         botao(jogo, barra, "⌕ Cidade", jogo::buscarCidade);
