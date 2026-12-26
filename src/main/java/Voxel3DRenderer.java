@@ -67,8 +67,14 @@ final class Voxel3DRenderer {
     }
 
     private static void desenharMalhaViaria(Rasterizador r,LinhaPropria jogo) {
-        java.util.List<LinhaPropria.Pt[]> ruas=new ArrayList<>(jogo.s.ruas);
-        ruas.addAll(jogo.previa.ruas);
+        java.util.List<LinhaPropria.Pt[]> ruas=new ArrayList<>();
+        Set<String> geometriasVistas=new HashSet<>();
+        for (LinhaPropria.Pt[] rua : jogo.s.ruas) {
+            if (geometriasVistas.add(chaveRua(rua))) ruas.add(rua);
+        }
+        for (LinhaPropria.Pt[] rua : jogo.previa.ruas) {
+            if (geometriasVistas.add(chaveRua(rua))) ruas.add(rua);
+        }
         // Conta quantas vias compartilham cada nó. O acabamento circular é
         // aplicado somente em cruzamentos reais, nunca em cada ponto intermediário
         // da geometria OSM (o que criava uma sequência de "bolhas" nas ruas).
@@ -90,8 +96,27 @@ final class Voxel3DRenderer {
             }
         }
         for (Map.Entry<LinhaPropria.Pt,Integer> no : ocorrencias.entrySet()) {
-            if (no.getValue() >= 3) desenharEncontroVia(r, no.getKey());
+            if (no.getValue() >= 2) desenharEncontroVia(r, no.getKey());
         }
+    }
+
+    private static String chaveRua(LinhaPropria.Pt[] rua) {
+        StringBuilder direta = new StringBuilder();
+        StringBuilder inversa = new StringBuilder();
+        for (LinhaPropria.Pt ponto : rua) {
+            String coordenada = Long.toHexString(Double.doubleToLongBits(ponto.x()))
+                    + ":" + Long.toHexString(Double.doubleToLongBits(ponto.y())) + ";";
+            direta.append(coordenada);
+        }
+        for (int i = rua.length - 1; i >= 0; i--) {
+            LinhaPropria.Pt ponto = rua[i];
+            inversa.append(Long.toHexString(Double.doubleToLongBits(ponto.x())))
+                    .append(":")
+                    .append(Long.toHexString(Double.doubleToLongBits(ponto.y())))
+                    .append(";");
+        }
+        String a = direta.toString(), b = inversa.toString();
+        return a.compareTo(b) <= 0 ? a : b;
     }
 
     private static void desenharEncontroVia(Rasterizador r, LinhaPropria.Pt centro) {
