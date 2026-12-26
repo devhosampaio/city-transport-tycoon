@@ -267,55 +267,15 @@ public class LinhaPropria extends JPanel {
     }
 
     static double comprimento(List<Pt> r) {
-        double t = 0;
-        for (int i = 1; i < r.size(); i++) t += r.get(i - 1).dist(r.get(i));
-        return t;
+        return SimulationEngine.comprimento(r);
     }
+
     static Pt em(List<Pt> r, double d) {
-        for (int i = 1; i < r.size(); i++) {
-            Pt a = r.get(i - 1), b = r.get(i);
-            double n = a.dist(b);
-            if (d <= n && n > 0) { double t = Math.max(0, d) / n; return new Pt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
-            d -= n;
-        }
-        return r.get(r.size() - 1);
+        return SimulationEngine.em(r, d);
     }
 
     void passo(double dt) {
-        if (dt <= 0) return;
-        for (Parada p : s.paradas) {
-            if (s.linhas.stream().noneMatch(l -> l.paradas.contains(p))) continue;
-            long predios = s.predios.stream().filter(b -> b.base[0].dist(p.p) < 300).count();
-            p.fila = Math.min(60, p.fila + (0.5 + Math.min(predios, 300) / 200.0) * dt);
-        }
-        for (Linha l : s.linhas) {
-            double total = comprimento(l.rota);
-            for (Onibus o : l.onibus) {
-                if (o.espera > 0) o.espera -= dt;
-                else {
-                    o.d = Math.max(0, Math.min(total, o.d + 60 * dt * o.sentido));
-                    s.dinheiro -= 60 * dt * 0.003;
-                    Pt aqui = em(l.rota, o.d);
-                    for (Parada p : l.paradas)
-                        if (p != o.ultima && aqui.dist(p.p) < 20) {
-                            int descem = (int) Math.ceil(o.carga * 0.35);
-                            int sobem = Math.min((int) p.fila, 40 - o.carga + descem);
-                            o.carga += sobem - descem;
-                            p.fila -= sobem;
-                            s.entregues += descem;
-                            s.dinheiro += descem * 27;
-                            o.ultima = p;
-                            if (sobem + descem > 0) o.espera = Math.min(6, 1 + (sobem + descem) * 0.15);
-                            break;
-                        }
-                    if (o.d >= total) o.sentido = -1;
-                    if (o.d <= 0) o.sentido = 1;
-                }
-                Pt a = em(l.rota, o.d - 14 * o.sentido), c = em(l.rota, o.d + 14 * o.sentido);
-                double alvo = Math.atan2(c.y - a.y, c.x - a.x);
-                o.rumo += Math.atan2(Math.sin(alvo - o.rumo), Math.cos(alvo - o.rumo)) * Math.min(1, 7 * dt);
-            }
-        }
+        SimulationEngine.atualizar(s, dt);
     }
 
     Path2D forma(double h, Pt... pts) {

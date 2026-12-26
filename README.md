@@ -1,16 +1,16 @@
-# Linha Própria — Refatoração 04
+# Linha Própria — Refatoração 05
 
-Esta versão continua a organização gradual do projeto Java/Swing, preservando a lógica e os dados do jogo.
+Esta versão continua a organização gradual do projeto Java/Swing, preservando as regras de jogo e o formato de salvamento.
 
 ## O que mudou
 
-- Recursos gráficos compartilhados foram extraídos de `LinhaPropria.java` para `RenderAssets.java`.
-- A nova classe centraliza a paleta de cores, a textura procedural da grama, o desenho de faces e o painel decorativo de janela.
-- `LinhaPropria.java` continua responsável pela cena e pela lógica de desenho do mundo; esta etapa não altera regras de jogo nem o formato do salvamento.
+- A simulação foi extraída de `LinhaPropria.java` para `SimulationEngine.java`.
+- A nova classe concentra a geração de passageiros nas paradas, o deslocamento dos ônibus, o embarque e desembarque, a orientação dos veículos e os efeitos financeiros.
+- `LinhaPropria.java` mantém o estado e a integração com a interface, delegando a atualização do tempo ao motor de simulação.
+- O cálculo de comprimento e interpolação da rota também foi centralizado no motor.
 
 ## Como executar
 
 Execute `Jogar.bat`. O arquivo compila os fontes antes de iniciar o jogo.
 
 Requisito: JDK 21 ou superior.
-"# city-transport-tycoon" 
