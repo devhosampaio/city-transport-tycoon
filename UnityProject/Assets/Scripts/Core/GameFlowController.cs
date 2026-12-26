@@ -270,6 +270,12 @@ namespace CityTransportTycoon
                     GUILayout.Label("Paradas construídas: " + (busStopManager != null ? busStopManager.StopCount : 0), subtitleStyle);
                     GUILayout.Label("Passageiros aguardando: " + (busStopManager != null ? busStopManager.TotalWaitingPassengers : 0), subtitleStyle);
                     GUILayout.Label("Cada parada comporta até 40 pessoas na fila. A barra indica a ocupação.", mutedStyle);
+                    if (busStopManager != null)
+                    {
+                        IReadOnlyList<BusStopData> passengerStops = busStopManager.Stops;
+                        for (int i = 0; i < passengerStops.Count; i++)
+                            GUILayout.Label(passengerStops[i].Name + ": " + passengerStops[i].WaitingPassengers + "/40 aguardando", subtitleStyle);
+                    }
                     GUILayout.Space(12f);
                     if (busStopManager != null && !busStopManager.IsPlacementMode)
                     {
