@@ -49,27 +49,7 @@ public class LinhaPropria extends JPanel {
     String aviso = "Carregando o seu primeiro lote…";
 
     LinhaPropria() {
-        MouseAdapter m = new MouseAdapter() {
-            public void mousePressed(MouseEvent e) { arrasto = e.getPoint(); }
-            public void mouseMoved(MouseEvent e) { mouse = e.getPoint(); }
-            public void mouseExited(MouseEvent e) { mouse = null; }
-            public void mouseDragged(MouseEvent e) {
-                if (arrasto == null || arrasto.distance(e.getPoint()) < 5) return;
-                double[] deslocamento = camera.calcularArrasto(arrasto, e.getPoint(),
-                        s.camX, s.camY, getWidth(), getHeight());
-                s.camX += deslocamento[0];
-                s.camY += deslocamento[1];
-                arrasto = e.getPoint();
-                mouse = null;
-            }
-            public void mouseReleased(MouseEvent e) {
-                if (mouse != null || e.getButton() == MouseEvent.BUTTON3) clicar(e.getPoint(), e.getButton() == MouseEvent.BUTTON3);
-                mouse = e.getPoint();
-                arrasto = null;
-            }
-            public void mouseWheelMoved(MouseWheelEvent e) { camera.ajustarZoom(e.getPreciseWheelRotation()); repaint(); }
-        };
-        addMouseListener(m); addMouseMotionListener(m); addMouseWheelListener(m);
+        GameInputController.registrar(this);
         setPreferredSize(new Dimension(1200, 750));
     }
 

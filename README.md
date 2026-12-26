@@ -1,4 +1,4 @@
-# Linha Própria — Refatoração 09
+# Linha Própria — Refatoração 10
 
 Esta versão continua a organização gradual do projeto Java/Swing, preservando as regras de jogo e o formato de salvamento.
 
@@ -12,6 +12,7 @@ Esta versão continua a organização gradual do projeto Java/Swing, preservando
 - Os utilitários de desenho isométrico foram extraídos para `WorldRenderer.java`, incluindo projeção, polígonos, blocos e sólidos.
 - A construção e ordenação dos elementos do cenário foram extraídas para `WorldSceneBuilder.java`, com cache da cena.
 - A camada de informações da interface foi extraída para `GameHudRenderer.java`, mantendo indicadores, avisos e dica de compra de terrenos.
+- Os eventos de mouse foram extraídos para `GameInputController.java`, centralizando clique, arrasto e zoom da câmera.
 
 ## Como executar
 
