@@ -31,8 +31,8 @@ public final class MapPreviewController {
                 jogo.buscandoPrevia=false;
                 if(estado!=jogo.s||lat!=jogo.s.lat||lon!=jogo.s.lon)return;
                 if(resultado==null){
-                    jogo.pausaAte=System.currentTimeMillis()+20000;jogo.falhas.put(perto,System.currentTimeMillis());
-                    jogo.aviso="Mapa não carregou ("+motivo+"). Vou tentar de novo.";
+                    jogo.pausaAte=System.currentTimeMillis()+5000;jogo.falhas.put(perto,System.currentTimeMillis());
+                    jogo.aviso="Não foi possível carregar o lote inicial: "+motivo+". Nova tentativa em instantes.";
                 }else if(primeiro){
                     GameInteractionController.liberar(jogo,perto,0,resultado);
                     jogo.aviso="Este é o seu primeiro lote. Toque em Parada para começar.";
