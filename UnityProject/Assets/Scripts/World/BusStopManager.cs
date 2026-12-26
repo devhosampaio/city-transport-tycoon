@@ -25,6 +25,7 @@ namespace CityTransportTycoon
         private Material occupancyBackgroundMaterial;
         private Material occupancyFillMaterial;
         private readonly Dictionary<int, Transform> occupancyBars = new Dictionary<int, Transform>();
+        private readonly Dictionary<int, Material> occupancyBarMaterials = new Dictionary<int, Material>();
         private float demandAccumulator;
         private float simulationSpeed = 1f;
 
@@ -125,6 +126,7 @@ namespace CityTransportTycoon
             IsPlacementMode = false;
             stops.Clear();
             occupancyBars.Clear();
+            occupancyBarMaterials.Clear();
             demandAccumulator = 0f;
             if (stopRoot != null)
                 for (int i = stopRoot.childCount - 1; i >= 0; i--)
@@ -295,9 +297,11 @@ namespace CityTransportTycoon
             fill.transform.SetParent(barRoot.transform, false);
             fill.transform.localPosition = new Vector3(-0.88f, 0.13f, -0.005f);
             fill.transform.localScale = new Vector3(0.01f, 0.09f, 0.16f);
-            fill.GetComponent<Renderer>().sharedMaterial = occupancyFillMaterial;
+            Material individualFillMaterial = new Material(occupancyFillMaterial);
+            fill.GetComponent<Renderer>().sharedMaterial = individualFillMaterial;
             Object.Destroy(fill.GetComponent<Collider>());
             occupancyBars[data.Id] = fill.transform;
+            occupancyBarMaterials[data.Id] = individualFillMaterial;
             UpdateOccupancyBar(data);
         }
 
@@ -307,7 +311,8 @@ namespace CityTransportTycoon
             float ratio = Mathf.Clamp01(stop.WaitingPassengers / 40f);
             fill.localScale = new Vector3(Mathf.Max(0.01f, 1.76f * ratio), 0.09f, 0.16f);
             fill.localPosition = new Vector3(-0.88f + fill.localScale.x * 0.5f, 0.13f, -0.005f);
-            occupancyFillMaterial.color = Color.Lerp(new Color(0.18f, 0.78f, 0.34f), new Color(0.9f, 0.18f, 0.12f), ratio);
+            if (occupancyBarMaterials.TryGetValue(stop.Id, out Material barMaterial))
+                barMaterial.color = Color.Lerp(new Color(0.18f, 0.78f, 0.34f), new Color(0.9f, 0.18f, 0.12f), ratio);
         }
 
         private BusStopData FindStop(int id)
