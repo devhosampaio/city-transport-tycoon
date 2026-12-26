@@ -144,7 +144,7 @@ public final class MapService {
                     sul, oeste, norte, leste);
             String consulta = "[out:xml][timeout:90];way" + area
                     + "[highway~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian)$\"]"
-                    + caixa + ";out geom;"
+                    + caixa + ";out geom;";
             String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
             Exception falha = null;
             String[] servidores = {
@@ -265,7 +265,7 @@ public final class MapService {
     public static Document baixarMapa(String caixa) throws Exception {
         String consulta = "[out:xml][timeout:90];way"
                 + "[highway~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian)$\"]"
-                + caixa + ";out geom;"
+                + caixa + ";out geom;";
         String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
         for (String servidor : new String[]{
