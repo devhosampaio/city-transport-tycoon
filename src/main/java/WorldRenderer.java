@@ -86,6 +86,11 @@ public final class WorldRenderer {
             Point2D q=tela(jogo,c.predio()!=null?c.predio().base()[0]:c.arvore(),0);
             if(q.getX() < -200||q.getX()>jogo.getWidth()+200||q.getY() < -100||q.getY()>jogo.getHeight()+300)continue;
             if(c.predio()!=null){
+                // A base da construção cobre a calçada que passaria por baixo dela.
+                Path2D terrenoPredio=forma(jogo,0,c.predio().base());
+                terrenoPredio.closePath();
+                g.setPaint(new TexturePaint(RenderAssets.GRAMA,new Rectangle2D.Double(origem.getX(),origem.getY(),48,48)));
+                g.fill(terrenoPredio);
                 int cor=Math.abs(Arrays.hashCode(c.predio().base()));
                 solido(jogo,g,c.predio().base(),0,Math.max(13,c.predio().altura()),RenderAssets.PAREDES[cor%RenderAssets.PAREDES.length],RenderAssets.TELHADOS[cor%RenderAssets.TELHADOS.length],c.detalhe());
             }else{
