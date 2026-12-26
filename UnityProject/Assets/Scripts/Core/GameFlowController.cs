@@ -93,9 +93,9 @@ namespace CityTransportTycoon
         private void DrawMainMenu()
         {
             DrawDimmer(0.62f);
-            float width = Mathf.Min(560f, Screen.width - 40f);
+            float width = Mathf.Min(560f, UnityEngine.Screen.width - 40f);
             float height = 500f;
-            GUILayout.BeginArea(new Rect(48f, Mathf.Max(28f, (Screen.height - height) * 0.5f), width, height));
+            GUILayout.BeginArea(new Rect(48f, Mathf.Max(28f, (UnityEngine.Screen.height - height) * 0.5f), width, height));
             GUILayout.Label("CITY TRANSPORT", subtitleStyle);
             GUILayout.Space(12f);
             GUILayout.Label("TYCOON", titleStyle);
@@ -124,9 +124,9 @@ namespace CityTransportTycoon
         private void DrawNewGame()
         {
             DrawDimmer(0.76f);
-            float width = Mathf.Min(620f, Screen.width - 36f);
+            float width = Mathf.Min(620f, UnityEngine.Screen.width - 36f);
             float height = 510f;
-            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height), panelStyle);
+            GUILayout.BeginArea(new Rect((UnityEngine.Screen.width - width) * 0.5f, (UnityEngine.Screen.height - height) * 0.5f, width, height), panelStyle);
             GUILayout.Label("NOVA PARTIDA", titleStyle);
             GUILayout.Label("Configure o início da sua empresa de transporte.", subtitleStyle);
             GUILayout.Space(24f);
@@ -172,7 +172,7 @@ namespace CityTransportTycoon
 
         private void DrawTopBar()
         {
-            GUILayout.BeginArea(new Rect(16f, 14f, Screen.width - 32f, 64f), hudStyle);
+            GUILayout.BeginArea(new Rect(16f, 14f, UnityEngine.Screen.width - 32f, 64f), hudStyle);
             GUILayout.BeginHorizontal();
             GUILayout.Label(companyName.ToUpperInvariant(), labelStyle, GUILayout.Width(230f));
             GUILayout.Label(cityName + " - " + stateName + "  |  MAPA DE TESTE", mutedStyle, GUILayout.Width(300f));
@@ -186,8 +186,8 @@ namespace CityTransportTycoon
 
         private void DrawBottomBar()
         {
-            float width = Mathf.Min(760f, Screen.width - 32f);
-            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, Screen.height - 78f, width, 62f), hudStyle);
+            float width = Mathf.Min(760f, UnityEngine.Screen.width - 32f);
+            GUILayout.BeginArea(new Rect((UnityEngine.Screen.width - width) * 0.5f, UnityEngine.Screen.height - 78f, width, 62f), hudStyle);
             GUILayout.BeginHorizontal();
             DrawToolButton("VISÃO GERAL", "VISÃO GERAL");
             DrawToolButton("LINHAS", "LINHAS");
@@ -213,8 +213,8 @@ namespace CityTransportTycoon
 
         private void DrawActionPanel()
         {
-            float width = Mathf.Min(420f, Screen.width - 32f);
-            GUILayout.BeginArea(new Rect(16f, 92f, width, Screen.height - 190f), panelStyle);
+            float width = Mathf.Min(420f, UnityEngine.Screen.width - 32f);
+            GUILayout.BeginArea(new Rect(16f, 92f, width, UnityEngine.Screen.height - 190f), panelStyle);
             GUILayout.BeginHorizontal();
             GUILayout.Label(activePanel, titleStyle);
             GUILayout.FlexibleSpace();
@@ -255,8 +255,8 @@ namespace CityTransportTycoon
         private void DrawPauseMenu()
         {
             DrawDimmer(0.68f);
-            float width = Mathf.Min(460f, Screen.width - 36f);
-            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, (Screen.height - 330f) * 0.5f, width, 330f), panelStyle);
+            float width = Mathf.Min(460f, UnityEngine.Screen.width - 36f);
+            GUILayout.BeginArea(new Rect((UnityEngine.Screen.width - width) * 0.5f, (UnityEngine.Screen.height - 330f) * 0.5f, width, 330f), panelStyle);
             GUILayout.Label("JOGO PAUSADO", titleStyle);
             GUILayout.Space(24f);
             if (GUILayout.Button("CONTINUAR", primaryButtonStyle, GUILayout.Height(48f)))
@@ -319,7 +319,7 @@ namespace CityTransportTycoon
         {
             Color previous = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, alpha);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0f, 0f, UnityEngine.Screen.width, UnityEngine.Screen.height), Texture2D.whiteTexture);
             GUI.color = previous;
         }
 
