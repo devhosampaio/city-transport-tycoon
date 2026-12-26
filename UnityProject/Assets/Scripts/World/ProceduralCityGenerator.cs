@@ -75,15 +75,34 @@ namespace CityTransportTycoon
             {
                 float cx = start + x * BlockSize + BlockSize * 0.5f;
                 float cz = start + z * BlockSize + BlockSize * 0.5f;
+                // Divide cada quadra em quatro lotes fixos. As dimensões e posições
+                // ficam limitadas ao lote, evitando que fachadas atravessem outros prédios
+                // ou avancem sobre calçadas e ruas.
                 int buildings = random.Next(2, 5);
+                int[,] lotOrder = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } };
+                // Embaralha a ordem para variar quais lotes ficam ocupados.
+                for (int i = 3; i > 0; i--)
+                {
+                    int j = random.Next(0, i + 1);
+                    int tempX = lotOrder[i, 0];
+                    int tempZ = lotOrder[i, 1];
+                    lotOrder[i, 0] = lotOrder[j, 0];
+                    lotOrder[i, 1] = lotOrder[j, 1];
+                    lotOrder[j, 0] = tempX;
+                    lotOrder[j, 1] = tempZ;
+                }
 
                 for (int b = 0; b < buildings; b++)
                 {
-                    float width = 8f + (float)random.NextDouble() * 10f;
-                    float depth = 9f + (float)random.NextDouble() * 10f;
+                    int lotX = lotOrder[b, 0];
+                    int lotZ = lotOrder[b, 1];
+                    float lotCenterX = (lotX == 0 ? -5.1f : 5.1f);
+                    float lotCenterZ = (lotZ == 0 ? -5.1f : 5.1f);
+                    float width = 6.2f + (float)random.NextDouble() * 1.5f;
+                    float depth = 6.2f + (float)random.NextDouble() * 1.5f;
                     float height = 7f + (float)random.NextDouble() * 32f;
-                    float px = cx + ((float)random.NextDouble() - 0.5f) * 19f;
-                    float pz = cz + ((float)random.NextDouble() - 0.5f) * 19f;
+                    float px = cx + lotCenterX + ((float)random.NextDouble() - 0.5f) * 0.7f;
+                    float pz = cz + lotCenterZ + ((float)random.NextDouble() - 0.5f) * 0.7f;
                     Material facade = random.Next(0, 3) == 0 ? warmPaint :
                         (random.Next(0, 2) == 0 ? coolPaint : concrete);
 
@@ -91,11 +110,10 @@ namespace CityTransportTycoon
                         new Vector3(width, height, depth), facade, root.transform);
                     building.transform.rotation = Quaternion.Euler(0f, random.Next(0, 4) * 90f, 0f);
 
-                    // Windows and frames on the street-facing facade. No separate roof slab:
-                    // the building body itself forms the roof silhouette.
+                    // Windows and frames on the street-facing facade.
                     int columns = Mathf.Clamp(Mathf.FloorToInt(width / 2.5f), 2, 5);
                     int rows = Mathf.Clamp(Mathf.FloorToInt((height - 2f) / 3.1f), 1, 8);
-                    float windowWidth = Mathf.Min(1.35f, (width - 1.4f) / columns * 0.62f);
+                    float windowWidth = Mathf.Min(1.15f, (width - 1.4f) / columns * 0.62f);
                     float windowHeight = Mathf.Min(1.65f, (height - 2f) / rows * 0.58f);
                     for (int row = 0; row < rows; row++)
                     for (int col = 0; col < columns; col++)
@@ -112,9 +130,8 @@ namespace CityTransportTycoon
 
                     CreateLocalCube("Entrance door", building.transform,
                         new Vector3(0f, 1.05f, -depth * 0.5f - 0.07f),
-                        new Vector3(1.25f, 2.1f, 0.12f), doorMaterial);
+                        new Vector3(1.1f, 2.1f, 0.12f), doorMaterial);
 
-                    // Small shop awning on some low-rise buildings.
                     if (height < 15f && random.NextDouble() > 0.45)
                     {
                         Material awning = random.Next(0, 2) == 0 ? warmPaint : coolPaint;
