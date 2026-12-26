@@ -96,21 +96,17 @@ public final class WorldRenderer {
                 if ("hospital".equals(c.predio().tipo()) || "universidade".equals(c.predio().tipo())
                         || "shopping".equals(c.predio().tipo()) || "aeroporto".equals(c.predio().tipo()))
                     altura=Math.max(18,altura);
-                solido(jogo,g,c.predio().base(),0,altura,parede,telhado,c.detalhe());
+                desenharPredioVoxel(jogo,g,c.predio(),altura,parede,telhado);
                 desenharIdentificacao(g,jogo,c.predio(),altura);
             }else{
-                double r=Math.max(5,7*jogo.camera.getZoom()),x=q.getX(),y=q.getY();
-                g.setColor(new Color(0x5b3a1e));g.fill(new Rectangle2D.Double(x-2,y-r,4,r));
-                g.setColor(new Color(0x1f4a17));g.fill(new Ellipse2D.Double(x-r,y-r*2.6,r*2,r*2));
-                g.setColor(new Color(0x34751f));g.fill(new Ellipse2D.Double(x-r*.85,y-r*2.55,r*1.6,r*1.6));
-                g.setColor(new Color(0x6fb33f));g.fill(new Ellipse2D.Double(x-r*.6,y-r*2.4,r,r*.8));
+                desenharArvoreVoxel(jogo,g,c.arvore());
             }
         }
         for(LinhaPropria.Linha l:jogo.s.linhas)for(LinhaPropria.Onibus b:l.onibus){
             LinhaPropria.Pt c=SimulationEngine.em(l.rota,b.d);double cos=Math.cos(b.rumo),sen=Math.sin(b.rumo);
             LinhaPropria.Pt[] base=new LinhaPropria.Pt[4];double[][] q={{-16,-7},{16,-7},{16,7},{-16,7}};
             for(int k=0;k<4;k++)base[k]=new LinhaPropria.Pt(c.x()+q[k][0]*cos-q[k][1]*sen,c.y()+q[k][0]*sen+q[k][1]*cos);
-            solido(jogo,g,base,2,14,l.cor,l.cor.brighter(),true);
+            desenharOnibusVoxel(jogo,g,base,l.cor);
         }
         LinhaPropria.Bloco sobre=jogo.mouse==null?null:LinhaPropria.bloco(jogo.mundo(jogo.mouse));
         Area escuro=new Area(new Rectangle(jogo.getWidth(),jogo.getHeight()));
@@ -131,6 +127,108 @@ public final class WorldRenderer {
             g.setFont(new Font("Arial",Font.BOLD,13));
             g.drawString("P",(int)q.getX()-4,(int)q.getY()-25);
             desenharIndicadorFila(g,jogo,p,q);
+        }
+    }
+
+    /*
+     * Construções em voxels: cada edifício é convertido em colunas de cubos
+     * alinhadas à malha do mundo. A projeção continua isométrica e não altera
+     * os dados geográficos nem a lógica de simulação.
+     */
+    private record ColunaVoxel(double x, double y, int altura) {}
+
+    private static void desenharPredioVoxel(LinhaPropria jogo, Graphics2D g,
+            LinhaPropria.Predio predio, double altura, Color parede, Color telhado) {
+        LinhaPropria.Pt[] base = predio.base();
+        Path2D contorno = new Path2D.Double();
+        for (int i=0;i<base.length;i++) {
+            if(i==0)contorno.moveTo(base[i].x(),base[i].y());
+            else contorno.lineTo(base[i].x(),base[i].y());
+        }
+        contorno.closePath();
+
+        final double lado=12.0;
+        double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY;
+        double maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
+        for(LinhaPropria.Pt p:base){
+            minX=Math.min(minX,p.x());maxX=Math.max(maxX,p.x());
+            minY=Math.min(minY,p.y());maxY=Math.max(maxY,p.y());
+        }
+        java.util.List<ColunaVoxel> colunas=new ArrayList<>();
+        for(double x=Math.floor(minX/lado)*lado;x<maxX;x+=lado){
+            for(double y=Math.floor(minY/lado)*lado;y<maxY;y+=lado){
+                if(contorno.contains(x+lado/2,y+lado/2)){
+                    colunas.add(new ColunaVoxel(x,y,
+                            Math.max(1,(int)Math.ceil(altura/7.5))));
+                }
+            }
+        }
+        colunas.sort(Comparator.comparingDouble(c->c.x()+c.y()));
+        for(ColunaVoxel coluna:colunas){
+            for(int z=0;z<coluna.altura();z++){
+                Color variacao=(z==coluna.altura()-1)?telhado:
+                        (Math.floorMod((int)(coluna.x()*3+coluna.y()*7+z),5)==0
+                                ?parede.brighter():parede);
+                desenharCuboVoxel(jogo,g,coluna.x(),coluna.y(),lado,z*7.5,7.5,variacao);
+            }
+        }
+    }
+
+    private static void desenharCuboVoxel(LinhaPropria jogo,Graphics2D g,
+            double x,double y,double lado,double base,double altura,Color cor){
+        Point2D a=tela(jogo,new LinhaPropria.Pt(x,y),base+altura);
+        Point2D b=tela(jogo,new LinhaPropria.Pt(x+lado,y),base+altura);
+        Point2D c=tela(jogo,new LinhaPropria.Pt(x+lado,y+lado),base+altura);
+        Point2D d=tela(jogo,new LinhaPropria.Pt(x,y+lado),base+altura);
+        Point2D bb=tela(jogo,new LinhaPropria.Pt(x+lado,y),base);
+        Point2D cc=tela(jogo,new LinhaPropria.Pt(x+lado,y+lado),base);
+        Point2D dd=tela(jogo,new LinhaPropria.Pt(x,y+lado),base);
+
+        Path2D faceDireita=new Path2D.Double();
+        faceDireita.moveTo(b.getX(),b.getY());faceDireita.lineTo(c.getX(),c.getY());
+        faceDireita.lineTo(cc.getX(),cc.getY());faceDireita.lineTo(bb.getX(),bb.getY());faceDireita.closePath();
+        Path2D faceEsquerda=new Path2D.Double();
+        faceEsquerda.moveTo(d.getX(),d.getY());faceEsquerda.lineTo(c.getX(),c.getY());
+        faceEsquerda.lineTo(cc.getX(),cc.getY());faceEsquerda.lineTo(dd.getX(),dd.getY());faceEsquerda.closePath();
+        Path2D topo=new Path2D.Double();
+        topo.moveTo(a.getX(),a.getY());topo.lineTo(b.getX(),b.getY());
+        topo.lineTo(c.getX(),c.getY());topo.lineTo(d.getX(),d.getY());topo.closePath();
+
+        g.setColor(cor.darker().darker());g.fill(faceDireita);
+        g.setColor(cor.darker());g.fill(faceEsquerda);
+        g.setColor(cor);g.fill(topo);
+        if(jogo.camera.getZoom()>=0.65){
+            g.setStroke(new BasicStroke(0.7f));
+            g.setColor(new Color(25,30,32,75));
+            g.draw(faceDireita);g.draw(faceEsquerda);g.draw(topo);
+        }
+    }
+
+    private static void desenharArvoreVoxel(LinhaPropria jogo,Graphics2D g,LinhaPropria.Pt p){
+        double zoom=jogo.camera.getZoom();
+        double tronco=5,folha=13;
+        desenharCuboVoxel(jogo,g,p.x()-tronco/2,p.y()-tronco/2,tronco,0,13,new Color(0x76502d));
+        desenharCuboVoxel(jogo,g,p.x()-folha/2,p.y()-folha/2,folha,12,13,new Color(0x397b32));
+        desenharCuboVoxel(jogo,g,p.x()-folha/2+3,p.y()-folha/2+2,folha*.72,25,10,new Color(0x579b3d));
+        desenharCuboVoxel(jogo,g,p.x()-folha/2+5,p.y()-folha/2+4,folha*.42,35,7,new Color(0x79b94d));
+    }
+
+    private static void desenharOnibusVoxel(LinhaPropria jogo,Graphics2D g,
+            LinhaPropria.Pt[] base,Color cor){
+        // Carroceria com faces facetadas e janelas em blocos, mantendo a orientação da rota.
+        solido(jogo,g,base,2,14,cor.darker(),cor.brighter(),false);
+        for(int i=0;i<base.length;i++){
+            LinhaPropria.Pt a=base[i],b=base[(i+1)%base.length];
+            double comprimento=a.dist(b);
+            int pecas=Math.max(1,(int)(comprimento/7));
+            for(int k=1;k<pecas;k++){
+                double t=(double)k/pecas;
+                LinhaPropria.Pt p=new LinhaPropria.Pt(a.x()+(b.x()-a.x())*t,
+                        a.y()+(b.y()-a.y())*t);
+                Point2D q=tela(jogo,p,9);
+                g.setColor(new Color(0x8bc8d8));
+                g.fillRect((int)q.getX()-2,(int)q.getY()-3,4,4);
+            }
         }
     }
 
