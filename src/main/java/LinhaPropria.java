@@ -74,7 +74,7 @@ public class LinhaPropria extends JPanel {
     }
 
     // A câmera concentra projeção isométrica, conversão e navegação.
-    Point2D tela(Pt p, double h) {
+    Point2D WorldRenderer.tela(this, Pt p, double h) {
         return camera.mundoParaTela(p.x, p.y, h, s.camX, s.camY, getWidth(), getHeight());
     }
     Pt mundo(Point p) {
@@ -278,42 +278,9 @@ public class LinhaPropria extends JPanel {
         SimulationEngine.atualizar(s, dt);
     }
 
-    Path2D forma(double h, Pt... pts) {
-        Path2D f = new Path2D.Double();
-        for (int i = 0; i < pts.length; i++) {
-            Point2D q = tela(pts[i], h);
-            if (i == 0) f.moveTo(q.getX(), q.getY()); else f.lineTo(q.getX(), q.getY());
-        }
-        return f;
-    }
-    Path2D quadrado(Bloco b) {
-        Path2D f = forma(0, new Pt(b.i * T, b.j * T), new Pt((b.i + 1) * T, b.j * T), new Pt((b.i + 1) * T, (b.j + 1) * T), new Pt(b.i * T, (b.j + 1) * T));
-        f.closePath();
-        return f;
-    }
-    void solido(Graphics2D g, Pt[] base, double de, double ate, Color parede, Color topo, boolean janelas) {
-        Integer[] ordem = new Integer[base.length];
-        for (int i = 0; i < ordem.length; i++) ordem[i] = i;
-        // paredes do fundo primeiro
-        Arrays.sort(ordem, Comparator.comparingDouble(i -> -(base[i].x + base[i].y + base[(i + 1) % base.length].x + base[(i + 1) % base.length].y)));
-        for (int i : ordem) {
-            Pt a = base[i], b = base[(i + 1) % base.length];
-            Path2D f = forma(de, a, b);
-            Point2D p1 = tela(b, ate), p2 = tela(a, ate);
-            f.lineTo(p1.getX(), p1.getY()); f.lineTo(p2.getX(), p2.getY()); f.closePath();
-            boolean sombra = Math.abs(a.x - b.x) < Math.abs(a.y - b.y);
-            RenderAssets.face(g, f, sombra ? parede.darker() : parede);
-            if (!janelas || camera.getZoom() < 0.5) continue;
-            int n = (int) (a.dist(b) / 9);
-            g.setColor(new Color(sombra ? 0x2c4a63 : 0x5d93b8));
-            for (double h = de + 3; h + 3 <= ate; h += 6)
-                for (int k = 1; k < n; k++) {
-                    Point2D q = tela(new Pt(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n), h + 1.5);
-                    g.fillRect((int) q.getX() - 1, (int) q.getY() - 2, 4, 5);
-                }
-        }
-        RenderAssets.face(g, forma(ate, base), topo);
-    }
+    
+    
+    
 
     record Cena(double fundo, Predio predio, Pt arvore, boolean detalhe) {}
     transient List<Cena> cena;
@@ -364,7 +331,7 @@ public class LinhaPropria extends JPanel {
         for (int camada = 0; camada < 2; camada++) {
             g.setStroke(new BasicStroke(camada == 0 ? via + 5 : via, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(camada == 0 ? 0xbdb6a4 : 0x55555c)); // calçada e asfalto
-            for (Pt[] r : juntar(s.ruas, previa.ruas)) g.draw(forma(0, r));
+            for (Pt[] r : juntar(s.ruas, previa.ruas)) g.draw(WorldRenderer.forma(this, 0, r));
         }
         g.setStroke(new BasicStroke(4));
         for (Linha l : s.linhas) { g.setColor(l.cor); g.draw(forma(0, l.rota.toArray(Pt[]::new))); }
@@ -374,7 +341,7 @@ public class LinhaPropria extends JPanel {
             if (q.getX() < -200 || q.getX() > getWidth() + 200 || q.getY() < -100 || q.getY() > getHeight() + 300) continue;
             if (c.predio != null) {
                 int cor = Math.abs(Arrays.hashCode(c.predio.base));
-                solido(g, c.predio.base, 0, Math.max(13, c.predio.altura), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe);
+                WorldRenderer.solido(this, g, c.predio.base, 0, Math.max(13, c.predio.altura), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe);
             } else {
                 double r = Math.max(5, 7 * camera.getZoom()), x = q.getX(), y = q.getY();
                 g.setColor(new Color(0x5b3a1e)); g.fill(new Rectangle2D.Double(x - 2, y - r, 4, r));
@@ -395,7 +362,7 @@ public class LinhaPropria extends JPanel {
 
         Bloco sobre = mouse == null ? null : bloco(mundo(mouse));
         Area escuro = new Area(new Rectangle(getWidth(), getHeight()));
-        s.blocos.forEach(x -> escuro.subtract(new Area(quadrado(x))));
+        s.blocos.forEach(x -> escuro.subtract(new Area(WorldRenderer.quadrado(this, x))));
         if (sobre != null && !s.blocos.contains(sobre)) {
             escuro.subtract(new Area(quadrado(sobre)));
             g.setColor(new Color(11, 18, 32, 50));

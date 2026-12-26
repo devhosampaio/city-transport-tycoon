@@ -1,4 +1,4 @@
-# Linha Própria — Refatoração 06
+# Linha Própria — Refatoração 07
 
 Esta versão continua a organização gradual do projeto Java/Swing, preservando as regras de jogo e o formato de salvamento.
 
