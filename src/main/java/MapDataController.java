@@ -56,8 +56,11 @@ public final class MapDataController {
                         atributos.getOrDefault("name", "")));
             } else if (atributos.containsKey("highway")) {
                 alvo.ruas.add(pontos);
-                if (alvo == jogo.s && permiteOnibus(atributos.get("highway")))
+                if (alvo == jogo.s && permiteOnibus(atributos.get("highway"))) {
+                    if (alvo.viasOnibus == null) alvo.viasOnibus = new ArrayList<>();
+                    alvo.viasOnibus.add(pontos);
                     ligar(jogo, pontos);
+                }
             }
         }
     }

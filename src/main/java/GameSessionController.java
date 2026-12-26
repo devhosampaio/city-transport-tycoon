@@ -75,7 +75,9 @@ public final class GameSessionController {
             LinhaPropria.Estado novo = new LinhaPropria.Estado();
             novo.lat = anterior.lat; novo.lon = anterior.lon;
             novo.cidade = anterior.cidade; novo.mapaCompleto = true;
-            novo.ruas.addAll(anterior.ruas); novo.predios.addAll(anterior.predios);
+            novo.ruas.addAll(anterior.ruas);
+            if (anterior.viasOnibus != null) novo.viasOnibus.addAll(anterior.viasOnibus);
+            novo.predios.addAll(anterior.predios);
             novo.vias.addAll(anterior.vias); novo.blocos.add(new LinhaPropria.Bloco(0,0));
             jogo.s = novo;
             jogo.grafo.clear();
@@ -102,7 +104,9 @@ public final class GameSessionController {
         if (!LinhaPropria.SAVE.exists()) return;
         try {
             jogo.s = SaveManager.carregar(LinhaPropria.SAVE);
-            jogo.s.ruas.forEach(jogo::ligar);
+            if (jogo.s.viasOnibus == null) jogo.s.viasOnibus = new java.util.ArrayList<>();
+            if (!jogo.s.viasOnibus.isEmpty()) jogo.s.viasOnibus.forEach(jogo::ligar);
+            else jogo.s.ruas.forEach(jogo::ligar);
         } catch (Exception e) {
             jogo.aviso = "Não consegui ler a partida salva.";
         }

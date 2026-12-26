@@ -32,6 +32,7 @@ public class LinhaPropria extends JPanel {
         Set<Bloco> blocos = new HashSet<>();
         Set<Long> vias = new HashSet<>();
         List<Pt[]> ruas = new ArrayList<>();
+        List<Pt[]> viasOnibus = new ArrayList<>();
         List<Predio> predios = new ArrayList<>();
         List<Parada> paradas = new ArrayList<>();
         List<Linha> linhas = new ArrayList<>();
