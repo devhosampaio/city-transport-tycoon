@@ -69,6 +69,13 @@ final class Voxel3DRenderer {
     private static void desenharMalhaViaria(Rasterizador r,LinhaPropria jogo) {
         java.util.List<LinhaPropria.Pt[]> ruas=new ArrayList<>(jogo.s.ruas);
         ruas.addAll(jogo.previa.ruas);
+        // Conta quantas vias compartilham cada nó. O acabamento circular é
+        // aplicado somente em cruzamentos reais, nunca em cada ponto intermediário
+        // da geometria OSM (o que criava uma sequência de "bolhas" nas ruas).
+        Map<LinhaPropria.Pt,Integer> ocorrencias = new HashMap<>();
+        for (LinhaPropria.Pt[] rua : ruas) {
+            for (LinhaPropria.Pt ponto : rua) ocorrencias.merge(ponto, 1, Integer::sum);
+        }
         for(LinhaPropria.Pt[] rua:ruas){
             for(int i=1;i<rua.length;i++){
                 LinhaPropria.Pt a=rua[i-1],b=rua[i];
@@ -81,9 +88,9 @@ final class Voxel3DRenderer {
                 desenharFaixa(r,a,b,nx,ny,-13.5,-7.5,0.8,new Color(0xbebdb5));
                 desenharFaixa(r,a,b,nx,ny,-7.5,7.5,1.4,new Color(0x4b4d52));
             }
-            // Fecha os encontros entre segmentos: calçada externa e pista interna
-            // são preenchidas no próprio nó, evitando peças soltas ou frestas.
-            for (LinhaPropria.Pt ponto : rua) desenharEncontroVia(r, ponto);
+        }
+        for (Map.Entry<LinhaPropria.Pt,Integer> no : ocorrencias.entrySet()) {
+            if (no.getValue() >= 3) desenharEncontroVia(r, no.getKey());
         }
     }
 
