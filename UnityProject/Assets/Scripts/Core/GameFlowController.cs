@@ -8,6 +8,8 @@ namespace CityTransportTycoon
 
         private Screen screen = Screen.MainMenu;
         private OrbitCameraController cameraController;
+        private BusStopManager busStopManager;
+        private string worldActionMessage = "";
         private string cityName = "Teresina";
         private string stateName = "Piauí";
         private string companyName = "Nova empresa";
@@ -32,6 +34,7 @@ namespace CityTransportTycoon
         public void Initialize(OrbitCameraController controller)
         {
             cameraController = controller;
+            busStopManager = GetComponent<BusStopManager>();
             hasSave = PlayerPrefs.GetInt("ctt_save_exists", 0) == 1;
             if (hasSave)
             {
@@ -47,6 +50,9 @@ namespace CityTransportTycoon
 
         private void Update()
         {
+            if (screen == Screen.Playing && busStopManager != null && busStopManager.IsPlacementMode && Input.GetMouseButtonDown(0))
+                TryPlaceBusStopFromMouse();
+
             if (screen == Screen.Playing && speed > 0)
             {
                 gameMinutes += Time.deltaTime * speed * 2.0f;
@@ -60,7 +66,12 @@ namespace CityTransportTycoon
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (screen == Screen.Playing)
+                if (busStopManager != null && busStopManager.IsPlacementMode)
+                {
+                    busStopManager.CancelPlacement();
+                    worldActionMessage = "Posicionamento cancelado.";
+                }
+                else if (screen == Screen.Playing)
                 {
                     screen = Screen.Paused;
                     SetCameraEnabled(false);
@@ -242,7 +253,32 @@ namespace CityTransportTycoon
                     break;
                 case "PARADAS":
                     GUILayout.Label("Pontos de parada", labelStyle);
-                    GUILayout.Label("Aqui você poderá posicionar e melhorar pontos de ônibus no mapa.", subtitleStyle);
+                    GUILayout.Label("Paradas construídas: " + (busStopManager != null ? busStopManager.StopCount : 0), subtitleStyle);
+                    GUILayout.Space(12f);
+                    if (busStopManager != null && !busStopManager.IsPlacementMode)
+                    {
+                        GUI.enabled = money >= BusStopManager.ConstructionCost;
+                        if (GUILayout.Button("CONSTRUIR PARADA  -  $ 1.500", primaryButtonStyle, GUILayout.Height(46f)))
+                        {
+                            busStopManager.BeginPlacement();
+                            worldActionMessage = "Clique próximo à pista para posicionar a parada. ESC cancela.";
+                        }
+                        GUI.enabled = true;
+                        if (money < BusStopManager.ConstructionCost)
+                            GUILayout.Label("Saldo insuficiente para construir uma parada.", mutedStyle);
+                    }
+                    else if (busStopManager != null && busStopManager.IsPlacementMode)
+                    {
+                        GUILayout.Label("MODO DE POSICIONAMENTO ATIVO", labelStyle);
+                        GUILayout.Label("Clique junto à rua para construir. Pressione ESC para cancelar.", subtitleStyle);
+                        if (GUILayout.Button("CANCELAR", buttonStyle, GUILayout.Height(40f)))
+                            busStopManager.CancelPlacement();
+                    }
+                    if (!string.IsNullOrEmpty(worldActionMessage))
+                    {
+                        GUILayout.Space(10f);
+                        GUILayout.Label(worldActionMessage, subtitleStyle);
+                    }
                     break;
                 case "CIDADE":
                     GUILayout.Label("Cidade: " + cityName, labelStyle);
@@ -273,6 +309,33 @@ namespace CityTransportTycoon
                 SetCameraEnabled(false);
             }
             GUILayout.EndArea();
+        }
+
+
+        private void TryPlaceBusStopFromMouse()
+        {
+            Vector3 mouse = Input.mousePosition;
+            float guiY = UnityEngine.Screen.height - mouse.y;
+
+            // Ignore clicks on the top HUD, bottom toolbar, and left management panel.
+            if (guiY < 86f || guiY > UnityEngine.Screen.height - 86f)
+                return;
+            if (!string.IsNullOrEmpty(activePanel) && mouse.x < 455f && guiY > 86f)
+                return;
+
+            Camera camera = Camera.main;
+            if (camera == null) return;
+            Ray ray = camera.ScreenPointToRay(mouse);
+            Plane groundPlane = new Plane(Vector3.up, Vector3.zero);
+            if (!groundPlane.Raycast(ray, out float enter)) return;
+
+            Vector3 worldPosition = ray.GetPoint(enter);
+            if (busStopManager.TryPlaceAt(worldPosition, out string message))
+            {
+                money -= BusStopManager.ConstructionCost;
+                SaveGame();
+            }
+            worldActionMessage = message;
         }
 
         private void EnterGame()
