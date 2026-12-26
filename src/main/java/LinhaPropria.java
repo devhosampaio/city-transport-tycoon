@@ -74,9 +74,7 @@ public class LinhaPropria extends JPanel {
     }
 
     // A câmera concentra projeção isométrica, conversão e navegação.
-    Point2D WorldRenderer.tela(this, Pt p, double h) {
-        return camera.mundoParaTela(p.x, p.y, h, s.camX, s.camY, getWidth(), getHeight());
-    }
+    
     Pt mundo(Point p) {
         double[] coordenadas = camera.telaParaMundo(p, s.camX, s.camY, getWidth(), getHeight());
         return new Pt(coordenadas[0], coordenadas[1]);
@@ -88,7 +86,7 @@ public class LinhaPropria extends JPanel {
     void clicar(Point ponto, boolean direito) {
         Pt w = mundo(ponto);
         Bloco b = bloco(w);
-        Parada perto = s.paradas.stream().filter(p -> tela(p.p, 0).distance(ponto) < 12).findFirst().orElse(null);
+        Parada perto = s.paradas.stream().filter(p -> WorldRenderer.tela(this, p.p, 0).distance(ponto) < 12).findFirst().orElse(null);
         if (direito) {
             if (perto != null && rascunho == null) {
                 s.paradas.remove(perto);
@@ -324,7 +322,7 @@ public class LinhaPropria extends JPanel {
     void mundoPixelado(Graphics2D g) {
         g.setColor(new Color(0x3f7427));
         g.fillRect(0, 0, getWidth(), getHeight());
-        Point2D o = tela(new Pt(0, 0), 0);
+        Point2D o = WorldRenderer.tela(this, new Pt(0, 0), 0);
         g.setPaint(new TexturePaint(RenderAssets.GRAMA, new Rectangle2D.Double(o.getX(), o.getY(), 48, 48)));
         g.fillRect(0, 0, getWidth(), getHeight());
         float via = (float) (13 * camera.getZoom());
@@ -334,10 +332,10 @@ public class LinhaPropria extends JPanel {
             for (Pt[] r : juntar(s.ruas, previa.ruas)) g.draw(WorldRenderer.forma(this, 0, r));
         }
         g.setStroke(new BasicStroke(4));
-        for (Linha l : s.linhas) { g.setColor(l.cor); g.draw(forma(0, l.rota.toArray(Pt[]::new))); }
+        for (Linha l : s.linhas) { g.setColor(l.cor); g.draw(WorldRenderer.forma(this, 0, l.rota.toArray(Pt[]::new))); }
 
         for (Cena c : cena()) {
-            Point2D q = tela(c.predio != null ? c.predio.base[0] : c.arvore, 0);
+            Point2D q = WorldRenderer.tela(this, c.predio != null ? c.predio.base[0] : c.arvore, 0);
             if (q.getX() < -200 || q.getX() > getWidth() + 200 || q.getY() < -100 || q.getY() > getHeight() + 300) continue;
             if (c.predio != null) {
                 int cor = Math.abs(Arrays.hashCode(c.predio.base));
@@ -357,22 +355,22 @@ public class LinhaPropria extends JPanel {
                 Pt[] base = new Pt[4];
                 double[][] q = {{-16, -7}, {16, -7}, {16, 7}, {-16, 7}};
                 for (int k = 0; k < 4; k++) base[k] = new Pt(c.x + q[k][0] * cos - q[k][1] * sen, c.y + q[k][0] * sen + q[k][1] * cos);
-                solido(g, base, 2, 14, l.cor, l.cor.brighter(), true);
+                WorldRenderer.solido(this, g, base, 2, 14, l.cor, l.cor.brighter(), true);
             }
 
         Bloco sobre = mouse == null ? null : bloco(mundo(mouse));
         Area escuro = new Area(new Rectangle(getWidth(), getHeight()));
         s.blocos.forEach(x -> escuro.subtract(new Area(WorldRenderer.quadrado(this, x))));
         if (sobre != null && !s.blocos.contains(sobre)) {
-            escuro.subtract(new Area(quadrado(sobre)));
+            escuro.subtract(new Area(WorldRenderer.quadrado(this, sobre)));
             g.setColor(new Color(11, 18, 32, 50));
-            g.fill(quadrado(sobre));
+            g.fill(WorldRenderer.quadrado(this, sobre));
         }
         g.setColor(new Color(11, 18, 32, 125));
         g.fill(escuro);
-        if (sobre != null) { g.setColor(new Color(0xffd83a)); g.setStroke(new BasicStroke(6)); g.draw(quadrado(sobre)); }
+        if (sobre != null) { g.setColor(new Color(0xffd83a)); g.setStroke(new BasicStroke(6)); g.draw(WorldRenderer.quadrado(this, sobre)); }
         for (Parada p : s.paradas) { // placa de ponto
-            Point2D q = tela(p.p, 0);
+            Point2D q = WorldRenderer.tela(this, p.p, 0);
             g.setColor(RenderAssets.CONTORNO); g.fillRect((int) q.getX() - 2, (int) q.getY() - 24, 4, 24);
             boolean escolhida = rascunho != null && rascunho.paradas.contains(p);
             RenderAssets.face(g, new Rectangle2D.Double(q.getX() - 9, q.getY() - 36, 18, 15), new Color(escolhida ? 0xff7a1a : 0xffd83a));
@@ -391,7 +389,7 @@ public class LinhaPropria extends JPanel {
         g.drawImage(img, 0, 0, img.getWidth() * PIXEL, img.getHeight() * PIXEL, null);
         g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
         for (Parada p : s.paradas) {
-            Point2D q = tela(p.p, 0);
+            Point2D q = WorldRenderer.tela(this, p.p, 0);
             g.setColor(RenderAssets.CONTORNO);
             g.drawString(String.valueOf((int) p.fila), (int) q.getX() - (p.fila >= 10 ? 8 : 4), (int) q.getY() - 24);
         }
