@@ -66,25 +66,11 @@ public final class WorldRenderer {
         Point2D origem=tela(jogo,new LinhaPropria.Pt(0,0),0);
         g.setPaint(new TexturePaint(RenderAssets.GRAMA,new Rectangle2D.Double(origem.getX(),origem.getY(),48,48)));
         g.fillRect(0,0,jogo.getWidth(),jogo.getHeight());
-        float via=(float)(13*jogo.camera.getZoom());
-        java.util.List<LinhaPropria.Pt[]> ruas=juntar(jogo.s.ruas,jogo.previa.ruas);
-        java.util.List<Path2D> ruasVisiveis=new ArrayList<>();
-        for(LinhaPropria.Pt[] rua:ruas)
-            if(ruaVisivel(jogo,rua))ruasVisiveis.add(forma(jogo,0,rua));
-        // Calçadas contínuas dos dois lados de cada via.
-        g.setStroke(new BasicStroke((float)(via+20*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-        g.setColor(new Color(0xbebdb5));
-        for(Path2D rua:ruasVisiveis)g.draw(rua);
-        // Meio-fio delimitando a pista.
-        g.setStroke(new BasicStroke((float)(via+10*jogo.camera.getZoom()),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-        g.setColor(new Color(0x777773));
-        for(Path2D rua:ruasVisiveis)g.draw(rua);
-        // Asfalto.
-        g.setStroke(new BasicStroke(via,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-        g.setColor(new Color(0x55555c));
-        for(Path2D rua:ruasVisiveis)g.draw(rua);
-        g.setStroke(new BasicStroke(4));
-        for(LinhaPropria.Linha l:jogo.s.linhas){g.setColor(l.cor);g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));}
+        for(LinhaPropria.Linha l:jogo.s.linhas){
+            g.setColor(l.cor);
+            g.setStroke(new BasicStroke(4));
+            g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));
+        }
         // Renderiza a geometria voxel em 3D com z-buffer, evitando a
         // sobreposição incorreta dos objetos desenhados apenas por ordem 2D.
         Voxel3DRenderer.desenhar(g,jogo);
