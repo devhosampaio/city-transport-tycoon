@@ -45,6 +45,7 @@ namespace CityTransportTycoon
 
         public void ClearForNewGame()
         {
+            IsPlacementMode = false;
             stops.Clear();
             if (stopRoot != null)
                 for (int i = stopRoot.childCount - 1; i >= 0; i--)
