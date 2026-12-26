@@ -59,23 +59,18 @@ public class LinhaPropria extends JPanel {
         double[] coordenadas = camera.telaParaMundo(p, s.camX, s.camY, getWidth(), getHeight());
         return new Pt(coordenadas[0], coordenadas[1]);
     }
-    static Bloco bloco(Pt p) { return new Bloco((int) Math.floor(p.x / T), (int) Math.floor(p.y / T)); }
-    double preco() { return Math.round(5000 * Math.pow(1.4, Math.max(0, s.blocos.size() - 1))); }
-    boolean vizinho(Bloco b) { return s.blocos.stream().anyMatch(o -> Math.max(Math.abs(o.i - b.i), Math.abs(o.j - b.j)) == 1); }
+    static Bloco bloco(Pt p) { return LandController.bloco(p); }
+    double preco() { return LandController.preco(s); }
+    boolean vizinho(Bloco b) { return LandController.vizinho(s, b); }
 
     void clicar(Point ponto,boolean direito){GameInteractionController.clicar(this,ponto,direito);}
     void comprar(Bloco b){GameInteractionController.comprar(this,b);}
     void liberar(Bloco b,double valor,Document d){GameInteractionController.liberar(this,b,valor,d);}
 
-    double lat(double y) { return s.lat + y / 111320; }
-    double lon(double x) { return s.lon + x / (111320 * Math.cos(Math.toRadians(s.lat))); }
-
-    String caixa(Bloco b) {
-        return String.format(Locale.US, "(%.6f,%.6f,%.6f,%.6f)", lat(b.j * T), lon(b.i * T), lat((b.j + 1) * T), lon((b.i + 1) * T));
-    }
-    Document mapa(String caixa) throws Exception {
-        return MapService.baixarMapa(caixa);
-    }
+    double lat(double y) { return MapCoordinates.latitude(this, y); }
+    double lon(double x) { return MapCoordinates.longitude(this, x); }
+    String caixa(Bloco b) { return MapCoordinates.caixa(this, b); }
+    Document mapa(String caixa) throws Exception { return MapCoordinates.baixar(caixa); }
 
     // baixa, um por vez, os blocos à venda que estão perto do centro da tela
     void buscarPrevia(){MapPreviewController.buscar(this);}
@@ -86,7 +81,7 @@ public class LinhaPropria extends JPanel {
     void carregar(Document d) { MapDataController.carregar(this, d, s); }
     void carregar(Document d, Estado alvo) { MapDataController.carregar(this, d, alvo); }
     void ligar(Pt[] r) { MapDataController.ligar(this, r); }
-    Pt maisPerto(Pt p) { return grafo.keySet().stream().min(Comparator.comparingDouble(p::dist)).orElse(null); }
+    Pt maisPerto(Pt p) { return LandController.maisPerto(grafo, p); }
 
     List<Pt> caminho(Pt de, Pt para) {
         return TransitLineController.caminho(this, de, para);
