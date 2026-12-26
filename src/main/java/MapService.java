@@ -140,58 +140,105 @@ public final class MapService {
         Element raiz = combinado.createElement("osm");
         combinado.appendChild(raiz);
         Set<String> ids = new HashSet<>();
-        double passo = 0.06;
+        double passo = 0.025;
         int total = (int)Math.ceil((cidade.norte()-cidade.sul())/passo)
                 * (int)Math.ceil((cidade.leste()-cidade.oeste())/passo);
-        int atual = 0;
+        int[] concluidas = {0};
+        int[] subdivisoes = {0};
+
         for (double sul = cidade.sul(); sul < cidade.norte(); sul += passo) {
             for (double oeste = cidade.oeste(); oeste < cidade.leste(); oeste += passo) {
-                atual++;
                 double norte = Math.min(cidade.norte(), sul + passo);
                 double leste = Math.min(cidade.leste(), oeste + passo);
-                String nomeBloco = chave + "-parte-" + atual + ".xml";
-                File arquivo = new File(CACHE, nomeBloco);
-                Document parte;
-                if (arquivo.isFile() && arquivo.length() > 0) {
-                    parte = ler(java.nio.file.Files.readAllBytes(arquivo.toPath()));
-                } else {
-                    String area = cidade.areaId() > 0 ? "(area:" + cidade.areaId() + ")" : "";
-                    String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
-                            sul, oeste, norte, leste);
-                    String consulta = "[out:xml][timeout:90];(way" + area
-                            + "[highway]" + caixa + ";way" + area + "[building]" + caixa
-                            + ";way" + area + "[amenity~\"^(hospital|clinic|university|college|school|kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]" + caixa + ";way" + area + "[shop]" + caixa
-                            + ";way" + area + "[aeroway~\"^(terminal|hangar)$\"]" + caixa
-                            + ";way" + area + "[leisure~\"^(sports_centre|stadium)$\"]" + caixa + ";);out geom;";
-                    String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
-                    Exception falha = null;
-                    parte = null;
-                    for (String servidor : new String[]{"https://overpass-api.de/api/interpreter",
-                            "https://overpass.private.coffee/api/interpreter",
-                            "https://overpass.kumi.systems/api/interpreter"}) {
-                        try {
-                            parte = ler(pedir(servidor, corpo));
-                            if (parte.getElementsByTagName("remark").getLength() > 0)
-                                throw new IOException(parte.getElementsByTagName("remark").item(0)
-                                        .getTextContent().trim());
-                            java.nio.file.Files.write(arquivo.toPath(), serializar(parte));
-                            break;
-                        } catch (Exception e) { falha = e; parte = null; }
-                    }
-                    if (parte == null) throw new IOException("Falha ao baixar uma área da cidade: "
-                            + (falha == null ? "erro desconhecido" : falha.getMessage()), falha);
-                }
-                NodeList vias = parte.getElementsByTagName("way");
-                for (int i = 0; i < vias.getLength(); i++) {
-                    Element via = (Element)vias.item(i);
-                    if (ids.add(via.getAttribute("id")))
-                        raiz.appendChild(combinado.importNode(via, true));
-                }
-                progresso.accept("Mapa da cidade: área " + atual + " de " + total + " concluída...");
+                baixarAreaRecursiva(cidade, chave, sul, oeste, norte, leste, 0,
+                        combinado, raiz, ids, concluidas, subdivisoes, total, progresso);
             }
         }
         if (ids.isEmpty()) throw new IOException("Nenhuma rua ou construção foi encontrada na cidade.");
         return combinado;
+    }
+
+    private static void baixarAreaRecursiva(Cidade cidade, String chave,
+            double sul, double oeste, double norte, double leste, int nivel,
+            Document combinado, Element raiz, Set<String> ids,
+            int[] concluidas, int[] subdivisoes, int total, Consumer<String> progresso)
+            throws Exception {
+        String coordenadas = String.format(Locale.US, "%.7f_%.7f_%.7f_%.7f",
+                sul, oeste, norte, leste);
+        String hash = Integer.toHexString(coordenadas.hashCode());
+        File arquivo = new File(CACHE, chave + "-area-" + hash + ".xml");
+        Document parte = null;
+
+        if (arquivo.isFile() && arquivo.length() > 0) {
+            try {
+                parte = ler(java.nio.file.Files.readAllBytes(arquivo.toPath()));
+                if (parte.getElementsByTagName("remark").getLength() > 0) parte = null;
+            } catch (Exception ignorado) { parte = null; }
+        }
+
+        if (parte == null) {
+            String area = cidade.areaId() > 0 ? "(area:" + cidade.areaId() + ")" : "";
+            String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
+                    sul, oeste, norte, leste);
+            String consulta = "[out:xml][timeout:60];(way" + area
+                    + "[highway]" + caixa + ";way" + area + "[building]" + caixa
+                    + ";way" + area + "[amenity~\"^(hospital|clinic|university|college|school|kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]" + caixa
+                    + ";way" + area + "[shop]" + caixa
+                    + ";way" + area + "[aeroway~\"^(terminal|hangar)$\"]" + caixa
+                    + ";way" + area + "[leisure~\"^(sports_centre|stadium)$\"]" + caixa
+                    + ";);out geom;";
+            String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
+            Exception falha = null;
+            String[] servidores = {
+                "https://overpass.private.coffee/api/interpreter",
+                "https://overpass.kumi.systems/api/interpreter",
+                "https://overpass-api.de/api/interpreter"
+            };
+            for (String servidor : servidores) {
+                try {
+                    parte = ler(pedir(servidor, corpo));
+                    if (parte.getElementsByTagName("remark").getLength() > 0)
+                        throw new IOException(parte.getElementsByTagName("remark").item(0)
+                                .getTextContent().trim());
+                    java.nio.file.Files.write(arquivo.toPath(), serializar(parte));
+                    falha = null;
+                    break;
+                } catch (Exception erro) {
+                    falha = erro;
+                    parte = null;
+                }
+            }
+
+            if (parte == null) {
+                if (nivel >= 5 || (norte - sul) < 0.0005 || (leste - oeste) < 0.0005) {
+                    throw new IOException("Falha ao baixar uma pequena área do mapa: "
+                            + (falha == null ? "erro desconhecido" : falha.getMessage()), falha);
+                }
+                subdivisoes[0]++;
+                double meioLat = (sul + norte) / 2.0;
+                double meioLon = (oeste + leste) / 2.0;
+                baixarAreaRecursiva(cidade, chave, sul, oeste, meioLat, meioLon, nivel + 1,
+                        combinado, raiz, ids, concluidas, subdivisoes, total, progresso);
+                baixarAreaRecursiva(cidade, chave, sul, meioLon, meioLat, leste, nivel + 1,
+                        combinado, raiz, ids, concluidas, subdivisoes, total, progresso);
+                baixarAreaRecursiva(cidade, chave, meioLat, oeste, norte, meioLon, nivel + 1,
+                        combinado, raiz, ids, concluidas, subdivisoes, total, progresso);
+                baixarAreaRecursiva(cidade, chave, meioLat, meioLon, norte, leste, nivel + 1,
+                        combinado, raiz, ids, concluidas, subdivisoes, total, progresso);
+                return;
+            }
+        }
+
+        NodeList vias = parte.getElementsByTagName("way");
+        for (int i = 0; i < vias.getLength(); i++) {
+            Element via = (Element)vias.item(i);
+            if (ids.add(via.getAttribute("id")))
+                raiz.appendChild(combinado.importNode(via, true));
+        }
+        concluidas[0]++;
+        progresso.accept("Mapa da cidade: " + concluidas[0] + " áreas concluídas"
+                + (subdivisoes[0] > 0 ? " (" + subdivisoes[0] + " subdivisões extras)" : "")
+                + "...");
     }
 
     private static byte[] serializar(Document documento) throws Exception {
