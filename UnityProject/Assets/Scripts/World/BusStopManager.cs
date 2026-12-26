@@ -43,6 +43,15 @@ namespace CityTransportTycoon
             LoadFromPrefs();
         }
 
+        public void ClearForNewGame()
+        {
+            stops.Clear();
+            if (stopRoot != null)
+                for (int i = stopRoot.childCount - 1; i >= 0; i--)
+                    Object.Destroy(stopRoot.GetChild(i).gameObject);
+            PlayerPrefs.DeleteKey("ctt_bus_stops");
+        }
+
         public void BeginPlacement() => IsPlacementMode = true;
         public void CancelPlacement() => IsPlacementMode = false;
 
