@@ -1,56 +1,92 @@
 import java.io.IOException;
-import javax.swing.JOptionPane;
+import java.util.List;
+import javax.swing.*;
+import org.w3c.dom.Document;
 
-/** Gerencia operações de sessão: cidade atual, salvamento e carregamento. */
+/** Gerencia cidade atual, carregamento e salvamento da partida. */
 public final class GameSessionController {
     private GameSessionController() {}
 
+    public static void iniciarCidade(LinhaPropria jogo, MapService.Cidade cidade,
+            Document documento) {
+        jogo.s = new LinhaPropria.Estado();
+        jogo.s.lat = cidade.latitude();
+        jogo.s.lon = cidade.longitude();
+        jogo.s.camX = 550;
+        jogo.s.camY = 550;
+        jogo.s.cidade = cidade.nome() + ", " + cidade.estado();
+        jogo.s.mapaCompleto = true;
+        jogo.s.blocos.add(new LinhaPropria.Bloco(0, 0));
+        jogo.grafo.clear();
+        jogo.rascunho = null;
+        jogo.pausaAte = 0;
+        jogo.filtro = null;
+        jogo.carregar(documento);
+        jogo.construtorCena.invalidar();
+        jogo.aviso = "Mapa completo de " + jogo.s.cidade + " carregado. Escolha onde começar.";
+        jogo.salvar();
+    }
+
     public static void buscarCidade(LinhaPropria jogo) {
-        if (!jogo.s.paradas.isEmpty()
-                && JOptionPane.showConfirmDialog(jogo,
-                        "Mudar de cidade apaga a partida. Continuar?",
-                        "Cidade", JOptionPane.YES_NO_OPTION) != 0) return;
-
-        String nome = JOptionPane.showInputDialog(jogo, "Cidade, estado:");
-        if (nome == null || nome.isBlank()) return;
-
-        try {
-            MapService.Coordenadas cidade = MapService.buscarCidade(nome);
-            jogo.s = new LinhaPropria.Estado();
-            jogo.grafo.clear();
-            jogo.rascunho = null;
-            jogo.pausaAte = 0;
-            jogo.s.lat = cidade.latitude();
-            jogo.s.lon = cidade.longitude();
-            jogo.s.camX = jogo.s.camY = 550;
-            jogo.limparPrevia();
-            jogo.aviso = "Cidade: " + nome + ". Carregando o primeiro lote…";
-        } catch (Exception e) {
-            jogo.aviso = "Cidade não encontrada.";
-        }
+        JTextField cidade = new JTextField(16);
+        JTextField estado = new JTextField(16);
+        JPanel painel = new JPanel(new java.awt.GridLayout(0, 1, 4, 4));
+        painel.add(new JLabel("Cidade:")); painel.add(cidade);
+        painel.add(new JLabel("Estado:")); painel.add(estado);
+        if (JOptionPane.showConfirmDialog(jogo, painel, "Carregar outra cidade",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (cidade.getText().isBlank() || estado.getText().isBlank()) return;
+        jogo.aviso = "Baixando o mapa completo...";
+        new SwingWorker<Void, String>() {
+            @Override protected Void doInBackground() throws Exception {
+                MapService.Cidade local = MapService.buscarCidade(cidade.getText(), estado.getText());
+                Document mapa = MapService.baixarCidade(local, mensagem -> publish(mensagem));
+                GameSessionController.iniciarCidade(jogo, local, mapa);
+                return null;
+            }
+            @Override protected void process(List<String> mensagens) {
+                if (!mensagens.isEmpty()) jogo.aviso = mensagens.get(mensagens.size()-1);
+            }
+            @Override protected void done() {
+                try { get(); }
+                catch (Exception erro) {
+                    Throwable causa = erro.getCause() == null ? erro : erro.getCause();
+                    jogo.aviso = "Falha ao carregar cidade: " + causa.getMessage();
+                }
+                jogo.repaint();
+            }
+        }.execute();
     }
 
     public static void reiniciar(LinhaPropria jogo) {
         if (JOptionPane.showConfirmDialog(jogo, "Apagar o jogo?", "Recomeçar",
                 JOptionPane.YES_NO_OPTION) != 0) return;
-
-        double latitude = jogo.s.lat;
-        double longitude = jogo.s.lon;
-        jogo.s = new LinhaPropria.Estado();
-        jogo.s.lat = latitude;
-        jogo.s.lon = longitude;
-        jogo.grafo.clear();
+        if (jogo.s.mapaCompleto) {
+            LinhaPropria.Estado anterior = jogo.s;
+            LinhaPropria.Estado novo = new LinhaPropria.Estado();
+            novo.lat = anterior.lat; novo.lon = anterior.lon;
+            novo.cidade = anterior.cidade; novo.mapaCompleto = true;
+            novo.ruas.addAll(anterior.ruas); novo.predios.addAll(anterior.predios);
+            novo.vias.addAll(anterior.vias); novo.blocos.add(new LinhaPropria.Bloco(0,0));
+            jogo.s = novo;
+            jogo.grafo.clear();
+            jogo.s.ruas.forEach(jogo::ligar);
+        } else {
+            double latitude = jogo.s.lat, longitude = jogo.s.lon;
+            jogo.s = new LinhaPropria.Estado();
+            jogo.s.lat = latitude; jogo.s.lon = longitude;
+            jogo.grafo.clear();
+        }
         jogo.rascunho = null;
         jogo.pausaAte = 0;
         jogo.limparPrevia();
+        jogo.construtorCena.invalidar();
+        jogo.salvar();
     }
 
     public static void salvar(LinhaPropria jogo) {
-        try {
-            SaveManager.salvar(LinhaPropria.SAVE, jogo.s);
-        } catch (IOException e) {
-            jogo.aviso = "Não foi possível salvar.";
-        }
+        try { SaveManager.salvar(LinhaPropria.SAVE, jogo.s); }
+        catch (IOException e) { jogo.aviso = "Não foi possível salvar."; }
     }
 
     public static void abrir(LinhaPropria jogo) {
