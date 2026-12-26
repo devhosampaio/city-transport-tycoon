@@ -14,8 +14,10 @@ public final class WorldSceneBuilder {
     public void invalidar(){cache=null;assinatura=Integer.MIN_VALUE;}
 
     public List<Cena> construir(LinhaPropria jogo) {
-        int novaAssinatura = Objects.hash(jogo.s.vias.size(), jogo.previa.vias.size(),
-                jogo.s.blocos.size());
+        int novaAssinatura = Objects.hash(jogo.s.vias.hashCode(),
+                jogo.previa.vias.hashCode(), jogo.s.ruas.hashCode(),
+                jogo.previa.ruas.hashCode(), jogo.s.blocos.hashCode(),
+                jogo.baixados.keySet().hashCode());
         if (cache != null && assinatura == novaAssinatura) return cache;
 
         assinatura = novaAssinatura;
@@ -37,7 +39,7 @@ public final class WorldSceneBuilder {
         // sem deslocar nem alterar a malha viária real do OpenStreetMap.
         for (LinhaPropria.Bloco bloco : jogo.s.blocos) {
             Random edificios = new Random(bloco.i() * 104729L + bloco.j() * 13007L);
-            for (int n = 0; n < 180; n++) {
+            for (int n = 0; n < 90; n++) {
                 double x = (bloco.i() + 0.04 + edificios.nextDouble() * 0.92) * LinhaPropria.T;
                 double y = (bloco.j() + 0.04 + edificios.nextDouble() * 0.92) * LinhaPropria.T;
                 double largura = 28 + edificios.nextDouble() * 38;
@@ -63,7 +65,7 @@ public final class WorldSceneBuilder {
         blocosComMapa.addAll(jogo.baixados.keySet());
         for (LinhaPropria.Bloco bloco : blocosComMapa) {
             Random aleatorio = new Random(bloco.i() * 7919L + bloco.j());
-            for (int n = 0; n < 260; n++) {
+            for (int n = 0; n < 90; n++) {
                 LinhaPropria.Pt ponto = new LinhaPropria.Pt(
                         (bloco.i() + aleatorio.nextDouble()) * LinhaPropria.T,
                         (bloco.j() + aleatorio.nextDouble()) * LinhaPropria.T);
@@ -72,6 +74,9 @@ public final class WorldSceneBuilder {
                         (int) Math.floor(ponto.y() / 20));
                 if (!ocupado.contains(celula)) {
                     cache.add(new Cena(ponto.x() + ponto.y(), null, ponto, false));
+                    // Uma árvore ocupa sua célula para impedir que outras sejam
+                    // sorteadas praticamente no mesmo lugar.
+                    ocupado.add(celula);
                 }
             }
         }
