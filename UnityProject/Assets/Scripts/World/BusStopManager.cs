@@ -153,9 +153,12 @@ namespace CityTransportTycoon
                 return false;
             }
 
-            if (distance > segment.Width * 0.5f + 3.5f)
+            // Accept clicks across the street frontage and the interior edge of a block.
+            // The stop is snapped to the nearest road, so the player does not need pixel-perfect placement.
+            float placementRadius = Mathf.Max(segment.Width * 0.5f + 3.5f, 21f);
+            if (distance > placementRadius)
             {
-                message = "A parada precisa ser posicionada junto a uma rua.";
+                message = "Clique mais perto da rua. A parada será encaixada automaticamente na calçada.";
                 return false;
             }
 
