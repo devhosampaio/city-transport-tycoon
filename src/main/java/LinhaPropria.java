@@ -447,45 +447,6 @@ public class LinhaPropria extends JPanel {
         g.dispose();
     }
 
-    JPanel barra() {
-        JPanel barra = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
-        barra.setBackground(new Color(0x6e5334));
-        botao(barra, "⚑ Parada", () -> {
-            criandoParada = !criandoParada;
-            aviso = criandoParada ? "Clique perto de uma rua. Botão direito remove." : "Modo parada desligado.";
-        });
-        botao(barra, "+ Nova linha / Concluir", () -> {
-            if (rascunho == null) { rascunho = new Linha(); criandoParada = false; aviso = "Clique nas paradas na ordem. A linha custa R$ 8000."; }
-            else concluirLinha();
-        });
-        botao(barra, "▣ + Ônibus (R$ 6000)", () -> {
-            if (s.linhas.isEmpty() || s.dinheiro < 6000) { aviso = "É preciso ter uma linha e R$ 6000."; return; }
-            Linha l = s.linhas.stream().min(Comparator.comparingInt(x -> x.onibus.size())).get();
-            s.dinheiro -= 6000;
-            l.onibus.add(new Onibus());
-            aviso = "Ônibus adicionado.";
-        });
-        botao(barra, "◷ Velocidade", () -> velocidade = velocidade == 1 ? 3 : velocidade == 3 ? 0 : 1);
-        botao(barra, "⌕ Cidade", this::buscarCidade);
-        botao(barra, "↺ Recomeçar", () -> {
-            if (JOptionPane.showConfirmDialog(this, "Apagar o jogo?", "Recomeçar", JOptionPane.YES_NO_OPTION) != 0) return;
-            double la = s.lat, lo = s.lon;
-            s = new Estado(); s.lat = la; s.lon = lo; grafo.clear(); rascunho = null; pausaAte = 0; limparPrevia();
-        });
-        return barra;
-    }
-    void botao(JPanel p, String texto, Runnable acao) {
-        JButton b = new JButton(texto);
-        b.setFocusPainted(false);
-        b.setContentAreaFilled(false);
-        b.setOpaque(true);
-        b.setBackground(new Color(0xa8845a));
-        b.setForeground(new Color(0x1f1408));
-        b.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-        b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new Color(0xe0c296), new Color(0x3d2a16)), BorderFactory.createEmptyBorder(6, 10, 6, 10)));
-        b.addActionListener(e -> { if (!baixando) acao.run(); repaint(); });
-        p.add(b);
-    }
     void buscarCidade() {
         if (!s.paradas.isEmpty() && JOptionPane.showConfirmDialog(this, "Mudar de cidade apaga a partida. Continuar?", "Cidade", JOptionPane.YES_NO_OPTION) != 0) return;
         String nome = JOptionPane.showInputDialog(this, "Cidade, estado:");

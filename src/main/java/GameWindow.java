@@ -19,7 +19,7 @@ public final class GameWindow {
 
             JFrame janela = new JFrame("Linha Própria");
             janela.add(jogo);
-            janela.add(jogo.barra(), BorderLayout.SOUTH);
+            janela.add(GameToolbar.criar(jogo), BorderLayout.SOUTH);
             janela.pack();
             janela.setLocationRelativeTo(null);
             janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
