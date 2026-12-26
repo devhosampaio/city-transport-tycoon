@@ -189,27 +189,12 @@ public class LinhaPropria extends JPanel {
     void ligar(Pt[] r) { MapDataController.ligar(this, r); }
     Pt maisPerto(Pt p) { return grafo.keySet().stream().min(Comparator.comparingDouble(p::dist)).orElse(null); }
 
-    // Calcula o menor caminho pelas ruas usando o serviço especializado.
     List<Pt> caminho(Pt de, Pt para) {
-        return PathFinder.caminho(grafo, de, para);
+        return TransitLineController.caminho(this, de, para);
     }
 
     void concluirLinha() {
-        Linha l = rascunho;
-        rascunho = null;
-        if (l.paradas.size() < 2) { aviso = "Uma linha precisa de 2 paradas."; return; }
-        for (int i = 1; i < l.paradas.size(); i++) {
-            List<Pt> trecho = caminho(l.paradas.get(i - 1).p, l.paradas.get(i).p);
-            if (trecho == null) { aviso = "Não há rua ligando essas paradas."; return; }
-            l.rota.addAll(trecho);
-        }
-        if (s.dinheiro < 8000) { aviso = "A linha custa R$ 8000."; return; }
-        s.dinheiro -= 8000;
-        Color[] cores = {new Color(0xd7263d), new Color(0x1b6ef3), new Color(0x12915a), new Color(0x8a3ffc)};
-        l.cor = cores[s.linhas.size() % cores.length];
-        l.onibus.add(new Onibus());
-        s.linhas.add(l);
-        aviso = "Linha criada.";
+        TransitLineController.concluir(this);
     }
 
     static double comprimento(List<Pt> r) {
