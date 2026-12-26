@@ -267,7 +267,7 @@ namespace CityTransportTycoon
             letter.fontSize = 72;
             letter.characterSize = 0.055f;
             letter.color = Color.white;
-            letter.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            letter.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             var labelObject = new GameObject("Stop name");
             labelObject.transform.SetParent(root.transform, false);
@@ -280,7 +280,7 @@ namespace CityTransportTycoon
             label.fontSize = 36;
             label.characterSize = 0.035f;
             label.color = Color.white;
-            label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             var barRoot = new GameObject("Passenger queue bar");
             barRoot.transform.SetParent(root.transform, false);
