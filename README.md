@@ -1,4 +1,4 @@
-# Linha Própria — Refatoração 07
+# Linha Própria — Refatoração 08
 
 Esta versão continua a organização gradual do projeto Java/Swing, preservando as regras de jogo e o formato de salvamento.
 
@@ -10,6 +10,7 @@ Esta versão continua a organização gradual do projeto Java/Swing, preservando
 - O cálculo de comprimento e interpolação da rota também foi centralizado no motor.
 - A barra de ferramentas foi extraída para `GameToolbar.java`, preservando os seis comandos existentes.
 - Os utilitários de desenho isométrico foram extraídos para `WorldRenderer.java`, incluindo projeção, polígonos, blocos e sólidos.
+- A construção e ordenação dos elementos do cenário foram extraídas para `WorldSceneBuilder.java`, com cache da cena.
 
 ## Como executar
 

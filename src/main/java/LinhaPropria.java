@@ -280,43 +280,10 @@ public class LinhaPropria extends JPanel {
     
     
 
-    record Cena(double fundo, Predio predio, Pt arvore, boolean detalhe) {}
-    transient List<Cena> cena;
-    transient int cenaVias = -1;
-    // prédios e árvores, do fundo para a frente
-    List<Cena> cena() {
-        if (cena != null && cenaVias == s.vias.size() + previa.vias.size()) return cena;
-        cenaVias = s.vias.size() + previa.vias.size();
-        cena = new ArrayList<>();
-        Set<Bloco> ocupado = new HashSet<>(); // células de 20 m
-        for (Pt[] r : juntar(s.ruas, previa.ruas))
-            for (int i = 1; i < r.length; i++)
-                for (double d = 0; d <= r[i - 1].dist(r[i]); d += 8) marcar(ocupado, em(List.of(r[i - 1], r[i]), d));
-        Set<Predio> meus = new HashSet<>(s.predios);
-        for (Predio p : juntar(s.predios, previa.predios)) {
-            for (Pt q : p.base) marcar(ocupado, q);
-            cena.add(new Cena(p.base[0].x + p.base[0].y, p, null, meus.contains(p)));
-        }
-        Set<Bloco> comMapa = new HashSet<>(s.blocos);
-        comMapa.addAll(baixados.keySet());
-        for (Bloco b : comMapa) {
-            Random r = new Random(b.i * 7919L + b.j);
-            for (int n = 0; n < 500; n++) {
-                Pt p = new Pt((b.i + r.nextDouble()) * T, (b.j + r.nextDouble()) * T);
-                if (!ocupado.contains(new Bloco((int) Math.floor(p.x / 20), (int) Math.floor(p.y / 20)))) cena.add(new Cena(p.x + p.y, null, p, false));
-            }
-        }
-        cena.sort((a, b) -> Double.compare(b.fundo, a.fundo));
-        return cena;
-    }
-    static <E> List<E> juntar(List<E> a, List<E> b) {
-        List<E> r = new ArrayList<>(a);
-        r.addAll(b);
-        return r;
-    }
-    static void marcar(Set<Bloco> c, Pt p) {
-        for (int i = -1; i <= 1; i++)
-            for (int j = -1; j <= 1; j++) c.add(new Bloco((int) Math.floor(p.x / 20) + i, (int) Math.floor(p.y / 20) + j));
+    final WorldSceneBuilder construtorCena = new WorldSceneBuilder();
+
+    List<WorldSceneBuilder.Cena> cena() {
+        return construtorCena.construir(this);
     }
 
     void mundoPixelado(Graphics2D g) {
@@ -334,12 +301,12 @@ public class LinhaPropria extends JPanel {
         g.setStroke(new BasicStroke(4));
         for (Linha l : s.linhas) { g.setColor(l.cor); g.draw(WorldRenderer.forma(this, 0, l.rota.toArray(Pt[]::new))); }
 
-        for (Cena c : cena()) {
-            Point2D q = WorldRenderer.tela(this, c.predio != null ? c.predio.base[0] : c.arvore, 0);
+        for (WorldSceneBuilder.Cena c : cena()) {
+            Point2D q = WorldRenderer.tela(this, c.predio() != null ? c.predio().base()[0] : c.arvore(), 0);
             if (q.getX() < -200 || q.getX() > getWidth() + 200 || q.getY() < -100 || q.getY() > getHeight() + 300) continue;
-            if (c.predio != null) {
-                int cor = Math.abs(Arrays.hashCode(c.predio.base));
-                WorldRenderer.solido(this, g, c.predio.base, 0, Math.max(13, c.predio.altura), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe);
+            if (c.predio() != null) {
+                int cor = Math.abs(Arrays.hashCode(c.predio().base()));
+                WorldRenderer.solido(this, g, c.predio.base, 0, Math.max(13, c.predio().altura()), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe());
             } else {
                 double r = Math.max(5, 7 * camera.getZoom()), x = q.getX(), y = q.getY();
                 g.setColor(new Color(0x5b3a1e)); g.fill(new Rectangle2D.Double(x - 2, y - r, 4, r));
