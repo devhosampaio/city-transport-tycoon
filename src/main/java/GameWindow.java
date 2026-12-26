@@ -9,6 +9,7 @@ public final class GameWindow {
     private GameWindow() {}
 
     public static void iniciar() {
+        BackgroundMusic.start();
         SwingUtilities.invokeLater(GameWindow::mostrarMenu);
     }
 
