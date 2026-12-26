@@ -77,8 +77,8 @@ namespace CityTransportTycoon
                 {
                     BusStopData stop = stops[i];
                     if (stop.WaitingPassengers >= 40) continue;
-                    // Average demand: one new passenger per stop about every 40 simulated seconds.
-                    if (Random.value < 0.025f)
+                    // Average demand: one new passenger per stop about every five real seconds at 1x (about ten in-game minutes).
+                    if (Random.value < 0.20f)
                         stop.WaitingPassengers++;
                     UpdateOccupancyBar(stop);
                 }
