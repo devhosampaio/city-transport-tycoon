@@ -108,6 +108,6 @@ public final class WorldRenderer {
             RenderAssets.face(g,new Rectangle2D.Double(q.getX()-9,q.getY()-36,18,15),new Color(escolhida?0xff7a1a:0xffd83a));
         }
     }
-    private static <E> List<E> juntar(List<E> a,List<E> b){List<E> r=new ArrayList<>(a);r.addAll(b);return r;}
+    private static <E> java.util.List<E> juntar(java.util.List<E> a,java.util.List<E> b){java.util.List<E> r=new ArrayList<>(a);r.addAll(b);return r;}
 
 }
