@@ -57,8 +57,11 @@ namespace CityTransportTycoon
 
         private void Update()
         {
+            float activeSimulationSpeed = screen == Screen.Playing ? speed : 0f;
             if (busFleetManager != null)
-                busFleetManager.SetSimulationSpeed(screen == Screen.Playing ? speed : 0f);
+                busFleetManager.SetSimulationSpeed(activeSimulationSpeed);
+            if (busStopManager != null)
+                busStopManager.SetSimulationSpeed(activeSimulationSpeed);
 
             if (screen == Screen.Playing && busStopManager != null && busStopManager.IsPlacementMode && Input.GetMouseButtonDown(0))
                 TryPlaceBusStopFromMouse();
@@ -265,6 +268,8 @@ namespace CityTransportTycoon
                 case "PARADAS":
                     GUILayout.Label("Pontos de parada", labelStyle);
                     GUILayout.Label("Paradas construídas: " + (busStopManager != null ? busStopManager.StopCount : 0), subtitleStyle);
+                    GUILayout.Label("Passageiros aguardando: " + (busStopManager != null ? busStopManager.TotalWaitingPassengers : 0), subtitleStyle);
+                    GUILayout.Label("Cada parada comporta até 40 pessoas na fila. A barra indica a ocupação.", mutedStyle);
                     GUILayout.Space(12f);
                     if (busStopManager != null && !busStopManager.IsPlacementMode)
                     {
@@ -365,7 +370,7 @@ namespace CityTransportTycoon
                 BusVehicleData vehicle = vehicles[i];
                 GUILayout.Space(8f);
                 GUILayout.Label(vehicle.Name + " — " + vehicle.Model, labelStyle);
-                GUILayout.Label("Capacidade: " + vehicle.Capacity + " passageiros", subtitleStyle);
+                GUILayout.Label("Ocupação: " + vehicle.PassengersOnboard + "/" + vehicle.Capacity + " passageiros", subtitleStyle);
 
                 string assignedName = "Sem linha atribuída";
                 for (int r = 0; r < routes.Count; r++)
