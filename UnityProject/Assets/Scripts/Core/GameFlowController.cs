@@ -351,6 +351,8 @@ namespace CityTransportTycoon
 
         private void SaveGame()
         {
+            if (busStopManager != null)
+                busStopManager.SaveToPrefs();
             PlayerPrefs.SetInt("ctt_save_exists", 1);
             PlayerPrefs.SetString("ctt_city", cityName);
             PlayerPrefs.SetString("ctt_state", stateName);
