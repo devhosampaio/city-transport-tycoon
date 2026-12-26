@@ -19,13 +19,13 @@ final class RenderAssets {
 
     private static BufferedImage criarGrama() {
         BufferedImage img = new BufferedImage(48, 48, BufferedImage.TYPE_INT_RGB);
-        int[] tons = {0x4f8f2f, 0x579a34, 0x4a872c, 0x61a53a};
+        int[] tons = {0x4d8735, 0x548f39, 0x5b963d, 0x47812f, 0x609b43, 0x528a34};
         Random r = new Random(7);
-        for (int x = 0; x < 48; x += 3) {
-            for (int y = 0; y < 48; y += 3) {
-                int cor = tons[r.nextInt(tons.length)];
-                for (int a = 0; a < 3; a++)
-                    for (int b = 0; b < 3; b++) img.setRGB(x + a, y + b, cor);
+        // Ruído fino de um pixel: textura orgânica, sem os quadrados grandes antigos.
+        for (int x = 0; x < 48; x++) {
+            for (int y = 0; y < 48; y++) {
+                int cor=tons[r.nextInt(tons.length)];
+                img.setRGB(x,y,cor);
             }
         }
         return img;
