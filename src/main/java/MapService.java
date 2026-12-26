@@ -12,7 +12,7 @@ import org.w3c.dom.*;
 public final class MapService {
     private static final File CACHE = new File(System.getProperty("user.home"), ".linhapropria-mapas");
     private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(20)).build();
+            .connectTimeout(Duration.ofSeconds(10)).build();
 
     private MapService() {}
 
@@ -21,7 +21,7 @@ public final class MapService {
 
     private static byte[] pedir(String url, String corpo) throws Exception {
         HttpRequest.Builder requisicao = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(180))
+                .timeout(Duration.ofSeconds(45))
                 .header("User-Agent", "LinhaPropria/0.4 (city map preloader)");
         if (corpo != null) {
             requisicao.header("Content-Type", "application/x-www-form-urlencoded")
@@ -84,54 +84,16 @@ public final class MapService {
             return ler(java.nio.file.Files.readAllBytes(arquivo.toPath()));
         }
 
-        progresso.accept("Preparando o download das ruas e construções de " + cidade.nome() + "...");
-        String area = cidade.areaId() > 0 ? "(area:" + cidade.areaId() + ")" : "";
-        String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
-                cidade.sul(), cidade.oeste(), cidade.norte(), cidade.leste());
-        String consulta = "[out:xml][timeout:180];("
-                + "way" + area + "[highway]" + caixa + ";"
-                + "way" + area + "[building]" + caixa + ";"
-                + "way" + area + "[amenity~\"^(hospital|clinic|university|college|school|kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]" + caixa + ";"
-                + "way" + area + "[shop]" + caixa + ";"
-                + "way" + area + "[aeroway~\"^(terminal|hangar)$\"]" + caixa + ";"
-                + "way" + area + "[leisure~\"^(sports_centre|stadium)$\"]" + caixa + ";);out geom;";
-        String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
-        Exception ultimoErro = null;
-        String[] servidores = {
-            "https://overpass-api.de/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter"
-        };
-        for (int i = 0; i < servidores.length; i++) {
-            try {
-                progresso.accept("Baixando o mapa completo (" + (i + 1) + "/" + servidores.length + ")...");
-                byte[] dados = pedir(servidores[i], corpo);
-                Document documento = ler(dados);
-                if (documento.getElementsByTagName("remark").getLength() > 0)
-                    throw new IOException(documento.getElementsByTagName("remark").item(0)
-                            .getTextContent().trim());
-                if (documento.getElementsByTagName("way").getLength() == 0)
-                    throw new IOException("O mapa retornou vazio. Confira o nome da cidade e do estado.");
-                java.nio.file.Files.write(arquivo.toPath(), dados);
-                progresso.accept("Mapa baixado. Preparando o mundo do jogo...");
-                return documento;
-            } catch (Exception erro) {
-                ultimoErro = erro;
-            }
-        }
-
-        // Se a consulta única exceder o limite do servidor, baixa a mesma área em
-        // quadrantes menores. O resultado final continua sendo o mapa integral.
-        progresso.accept("A cidade é extensa. Dividindo o download em áreas menores...");
+        progresso.accept("Baixando o mapa em áreas menores para evitar sobrecarga dos servidores...");
         try {
             Document dividido = baixarPorAreas(cidade, chave, progresso);
             java.nio.file.Files.write(arquivo.toPath(), serializar(dividido));
+            progresso.accept("Mapa baixado. Preparando o mundo do jogo...");
             return dividido;
         } catch (Exception erro) {
-            ultimoErro = erro;
+            throw new IOException("Não foi possível baixar o mapa completo: "
+                    + erro.getMessage(), erro);
         }
-        throw new IOException("Não foi possível baixar o mapa completo: "
-                + (ultimoErro == null ? "erro desconhecido" : ultimoErro.getMessage()), ultimoErro);
     }
 
     private static Document baixarPorAreas(Cidade cidade, String chave,
@@ -140,7 +102,7 @@ public final class MapService {
         Element raiz = combinado.createElement("osm");
         combinado.appendChild(raiz);
         Set<String> ids = new HashSet<>();
-        double passo = 0.025;
+        double passo = 0.0125;
         int total = (int)Math.ceil((cidade.norte()-cidade.sul())/passo)
                 * (int)Math.ceil((cidade.leste()-cidade.oeste())/passo);
         int[] concluidas = {0};
@@ -177,7 +139,7 @@ public final class MapService {
         }
 
         if (parte == null) {
-            String area = cidade.areaId() > 0 ? "(area:" + cidade.areaId() + ")" : "";
+            String area = "";
             String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
                     sul, oeste, norte, leste);
             String consulta = "[out:xml][timeout:60];(way" + area
@@ -190,6 +152,7 @@ public final class MapService {
             String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
             Exception falha = null;
             String[] servidores = {
+                "https://overpass.nchc.org.tw/api/interpreter",
                 "https://overpass.private.coffee/api/interpreter",
                 "https://overpass.kumi.systems/api/interpreter",
                 "https://overpass-api.de/api/interpreter"
