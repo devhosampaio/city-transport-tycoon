@@ -108,6 +108,7 @@ namespace CityTransportTycoon
         {
             var save = new RouteSaveData { Routes = new List<BusRouteData>(routes) };
             PlayerPrefs.SetString("ctt_bus_routes", JsonUtility.ToJson(save));
+            PlayerPrefs.Save();
         }
 
         private bool TryBuildRoutePath(BusRouteData route, out string message)
