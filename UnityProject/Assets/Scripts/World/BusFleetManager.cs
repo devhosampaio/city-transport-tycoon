@@ -33,9 +33,11 @@ namespace CityTransportTycoon
         private Material bodyMaterial;
         private Material windowMaterial;
         private Material wheelMaterial;
+        private float simulationSpeed = 1f;
 
         public IReadOnlyList<BusVehicleData> Vehicles => vehicles;
         public int VehicleCount => vehicles.Count;
+        public void SetSimulationSpeed(float multiplier) => simulationSpeed = Mathf.Max(0f, multiplier);
 
         public void Initialize(BusRouteManager routes)
         {
@@ -50,7 +52,8 @@ namespace CityTransportTycoon
 
         private void Update()
         {
-            float delta = Time.deltaTime;
+            float delta = Time.deltaTime * simulationSpeed;
+            if (delta <= 0f) return;
             for (int i = 0; i < vehicles.Count; i++)
             {
                 BusVehicleData vehicle = vehicles[i];
