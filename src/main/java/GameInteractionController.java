@@ -9,12 +9,29 @@ public final class GameInteractionController {
     public static void clicar(LinhaPropria jogo, Point ponto, boolean direito) {
         LinhaPropria.Pt mundo=jogo.mundo(ponto);
         LinhaPropria.Bloco bloco=LinhaPropria.bloco(mundo);
-        LinhaPropria.Parada perto=jogo.s.paradas.stream().filter(p->WorldRenderer.tela(jogo,p.p,0).distance(ponto)<12).findFirst().orElse(null);
+        // O ícone da parada é desenhado acima do ponto geográfico.
+        // A área clicável acompanha o ícone inteiro, não apenas a base do poste.
+        LinhaPropria.Parada perto=jogo.s.paradas.stream()
+                .filter(p -> {
+                    java.awt.geom.Point2D tela = WorldRenderer.tela(jogo, p.p, 0);
+                    return Math.abs(tela.getX() - ponto.x) <= 20
+                            && ponto.y >= tela.getY() - 44
+                            && ponto.y <= tela.getY() + 5;
+                })
+                .min(java.util.Comparator.comparingDouble(p -> {
+                    java.awt.geom.Point2D tela = WorldRenderer.tela(jogo, p.p, 0);
+                    return Math.pow(tela.getX() - ponto.x, 2)
+                            + Math.pow(tela.getY() - 25 - ponto.y, 2);
+                }))
+                .orElse(null);
         if(direito){
             if(perto!=null&&jogo.rascunho==null){jogo.s.paradas.remove(perto);jogo.s.linhas.removeIf(l->l.paradas.contains(perto));}
         }else if(jogo.rascunho!=null){
             if(perto!=null&&(jogo.rascunho.paradas.isEmpty()||jogo.rascunho.paradas.get(jogo.rascunho.paradas.size()-1)!=perto)){
-                jogo.rascunho.paradas.add(perto);jogo.aviso=jogo.rascunho.paradas.size()+" parada(s). Toque em Concluir.";
+                jogo.rascunho.paradas.add(perto);
+                jogo.aviso=jogo.rascunho.paradas.size()+" parada(s). Toque em Concluir.";
+            }else if(perto==null){
+                jogo.aviso="Clique diretamente no ícone de uma parada para adicioná-la à linha.";
             }
         }else if(!jogo.s.blocos.contains(bloco))comprar(jogo,bloco);
         else if(jogo.criandoParada){
