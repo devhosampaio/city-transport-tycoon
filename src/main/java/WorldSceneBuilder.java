@@ -15,7 +15,7 @@ public final class WorldSceneBuilder {
 
     public List<Cena> construir(LinhaPropria jogo) {
         int novaAssinatura = Objects.hash(jogo.s.vias.size(), jogo.previa.vias.size(),
-                jogo.s.blocos.size(), jogo.s.predios.size(), jogo.previa.predios.size());
+                jogo.s.blocos.size());
         if (cache != null && assinatura == novaAssinatura) return cache;
 
         assinatura = novaAssinatura;
@@ -31,14 +31,6 @@ public final class WorldSceneBuilder {
                     marcarCorredorViario(ocupado, ponto, 28);
                 }
             }
-        }
-
-        Set<LinhaPropria.Predio> proprios = new HashSet<>(jogo.s.predios);
-        for (LinhaPropria.Predio predio : juntar(jogo.s.predios, jogo.previa.predios)) {
-            marcarBase(ocupado, predio.base());
-            LinhaPropria.Pt origem = predio.base()[0];
-            cache.add(new Cena(origem.x() + origem.y(), predio, null,
-                    proprios.contains(predio)));
         }
 
         // Preenche áreas livres dos lotes comprados com construções fictícias,
