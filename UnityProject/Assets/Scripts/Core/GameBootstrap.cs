@@ -24,7 +24,9 @@ namespace CityTransportTycoon
             if (generateDemoCity)
                 ProceduralCityGenerator.Generate(transform, citySeed);
 
-            CreateCamera();
+            var cameraController = CreateCamera();
+            var gameFlow = gameObject.AddComponent<GameFlowController>();
+            gameFlow.Initialize(cameraController);
         }
 
         private static void ConfigureLighting()
@@ -48,7 +50,7 @@ namespace CityTransportTycoon
             sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
         }
 
-        private static void CreateCamera()
+        private static OrbitCameraController CreateCamera()
         {
             var cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
@@ -59,6 +61,7 @@ namespace CityTransportTycoon
             cameraObject.AddComponent<AudioListener>();
             var controller = cameraObject.AddComponent<OrbitCameraController>();
             controller.SetTarget(new Vector3(0f, 0f, 0f));
+            return controller;
         }
     }
 }
