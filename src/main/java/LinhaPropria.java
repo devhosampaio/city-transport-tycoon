@@ -1,7 +1,6 @@
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.*;
-import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.*;
 import java.util.List;
@@ -49,7 +48,6 @@ public class LinhaPropria extends JPanel {
     long pausaAte; // espera depois de uma falha
     final Map<Pt, List<Pt>> grafo = new HashMap<>();
     final Camera camera = new Camera();
-    static final int PIXEL = 1; // renderização em resolução nativa, sem ampliar pixels
     Point mouse, arrasto;
     boolean criandoParada, baixando;
     Linha rascunho;
@@ -121,7 +119,7 @@ public class LinhaPropria extends JPanel {
         return construtorCena.construir(this);
     }
 
-    void mundoPixelado(Graphics2D g){WorldRenderer.desenharMundo(g,this);}
+    void desenharMundo(Graphics2D g){WorldRenderer.desenharMundo(g,this);}
 
     protected void paintComponent(Graphics gr) {
         super.paintComponent(gr);
@@ -131,7 +129,7 @@ public class LinhaPropria extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        mundoPixelado(g);
+        desenharMundo(g);
         GameHudRenderer.desenhar(g, this);
         g.dispose();
     }
