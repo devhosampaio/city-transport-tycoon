@@ -94,7 +94,7 @@ public final class MapService {
                 + "way" + area + "[amenity~\"^(hospital|clinic|university|college|school|kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]" + caixa + ";"
                 + "way" + area + "[shop]" + caixa + ";"
                 + "way" + area + "[aeroway~\"^(terminal|hangar)$\"]" + caixa + ";"
-                + "way" + area + "[leisure~\"^(sports_centre|stadium)$\"]" + caixa + ";);out geom;"
+                + "way" + area + "[leisure~\"^(sports_centre|stadium)$\"]" + caixa + ";);out geom;";
         String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
         String[] servidores = {
