@@ -3,79 +3,144 @@ import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Locale;
+import java.util.*;
+import java.util.function.Consumer;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
+import org.w3c.dom.*;
 
-/** Integração externa com OpenStreetMap, Overpass e Nominatim. */
+/** Integração com Nominatim e Overpass para baixar o mapa completo de uma cidade. */
 public final class MapService {
     private static final File CACHE = new File(System.getProperty("user.home"), ".linhapropria-mapas");
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(20)).build();
+
     private MapService() {}
 
-    public record Coordenadas(double latitude, double longitude) {}
+    public record Cidade(String nome, String estado, double latitude, double longitude,
+            double sul, double norte, double oeste, double leste, long areaId) {}
 
     private static byte[] pedir(String url, String corpo) throws Exception {
         HttpRequest.Builder requisicao = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(45))
-                .header("User-Agent", "LinhaPropria/0.3");
+                .timeout(Duration.ofSeconds(180))
+                .header("User-Agent", "LinhaPropria/0.4 (city map preloader)");
         if (corpo != null) {
             requisicao.header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString(corpo));
         }
-        HttpResponse<byte[]> resposta = HttpClient.newHttpClient().send(
-                requisicao.build(), HttpResponse.BodyHandlers.ofByteArray());
-        if (resposta.statusCode() != 200) throw new IOException("erro " + resposta.statusCode());
+        HttpResponse<byte[]> resposta = HTTP.send(requisicao.build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        if (resposta.statusCode() != 200)
+            throw new IOException("servidor respondeu HTTP " + resposta.statusCode());
         return resposta.body();
     }
 
     private static Document ler(byte[] dados) throws Exception {
-        return DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(new ByteArrayInputStream(dados));
+        DocumentBuilderFactory fabrica = DocumentBuilderFactory.newInstance();
+        fabrica.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        return fabrica.newDocumentBuilder().parse(new ByteArrayInputStream(dados));
     }
 
-    private static String consulta(String caixa) {
-        return "[out:xml][timeout:30];(way[highway~\"^(trunk|primary|secondary|tertiary|residential|unclassified|living_street)$\"]"
-                + caixa + ";way[building]" + caixa + ";);out geom;";
+    public static Cidade buscarCidade(String nome, String estado) throws Exception {
+        String busca = nome.trim() + ", " + estado.trim() + ", Brasil";
+        String url = "https://nominatim.openstreetmap.org/search?format=xml&addressdetails=1"
+                + "&limit=10&polygon_geojson=0&q="
+                + URLEncoder.encode(busca, StandardCharsets.UTF_8);
+        Document documento = ler(pedir(url, null));
+        NodeList lugares = documento.getElementsByTagName("place");
+        Element escolhido = null;
+        for (int i = 0; i < lugares.getLength(); i++) {
+            Element lugar = (Element) lugares.item(i);
+            if ("relation".equals(lugar.getAttribute("osm_type"))) {
+                escolhido = lugar;
+                break;
+            }
+            if (escolhido == null) escolhido = lugar;
+        }
+        if (escolhido == null) throw new IOException("Cidade não encontrada no OpenStreetMap.");
+
+        String[] caixa = escolhido.getAttribute("boundingbox").split(",");
+        if (caixa.length != 4) throw new IOException("O mapa não informou os limites da cidade.");
+        double sul = Double.parseDouble(caixa[0]);
+        double norte = Double.parseDouble(caixa[1]);
+        double oeste = Double.parseDouble(caixa[2]);
+        double leste = Double.parseDouble(caixa[3]);
+        String tipo = escolhido.getAttribute("osm_type");
+        long osmId = Long.parseLong(escolhido.getAttribute("osm_id"));
+        long areaId = "relation".equals(tipo) ? 3_600_000_000L + osmId
+                : "way".equals(tipo) ? 2_400_000_000L + osmId : 0L;
+        return new Cidade(nome.trim(), estado.trim(),
+                Double.parseDouble(escolhido.getAttribute("lat")),
+                Double.parseDouble(escolhido.getAttribute("lon")),
+                sul, norte, oeste, leste, areaId);
     }
 
-    public static Document baixarMapa(String caixa) throws Exception {
-        File arquivo = new File(CACHE, caixa.replaceAll("[()]", "").replace(',', '_') + ".xml");
-        if (arquivo.exists()) return ler(java.nio.file.Files.readAllBytes(arquivo.toPath()));
+    public static Document baixarCidade(Cidade cidade, Consumer<String> progresso) throws Exception {
+        CACHE.mkdirs();
+        String chave = (cidade.nome() + "-" + cidade.estado() + "-" + cidade.areaId())
+                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+        File arquivo = new File(CACHE, chave + "-cidade.xml");
+        if (arquivo.isFile() && arquivo.length() > 0) {
+            progresso.accept("Abrindo mapa completo salvo neste computador...");
+            return ler(java.nio.file.Files.readAllBytes(arquivo.toPath()));
+        }
 
-        String corpo = "data=" + URLEncoder.encode(consulta(caixa), StandardCharsets.UTF_8);
+        progresso.accept("Preparando o download das ruas e construções de " + cidade.nome() + "...");
+        String area = cidade.areaId() > 0 ? "(area:" + cidade.areaId() + ")" : "";
+        String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
+                cidade.sul(), cidade.oeste(), cidade.norte(), cidade.leste());
+        String consulta = "[out:xml][timeout:180];("
+                + "way" + area + "[highway~\"^(motorway|trunk|primary|secondary|tertiary|"
+                + "unclassified|residential|living_street|service|pedestrian|footway|cycleway)$\"]"
+                + caixa + ";"
+                + "way" + area + "[building]" + caixa + ";"
+                + "way" + area + "[amenity~\"^(hospital|clinic|university|college|school|"
+                + "kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]"
+                + caixa + ";);out geom;";
+        String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
-        for (String servidor : new String[]{
-                "https://overpass-api.de/api/interpreter",
-                "https://overpass.private.coffee/api/interpreter"}) {
-            long inicio = System.currentTimeMillis();
+        String[] servidores = {
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter"
+        };
+        for (int i = 0; i < servidores.length; i++) {
             try {
-                byte[] dados = pedir(servidor, corpo);
+                progresso.accept("Baixando o mapa completo (" + (i + 1) + "/" + servidores.length + ")...");
+                byte[] dados = pedir(servidores[i], corpo);
                 Document documento = ler(dados);
-                if (documento.getElementsByTagName("remark").getLength() > 0) {
-                    throw new IOException(documento.getElementsByTagName("remark").item(0).getTextContent().trim());
-                }
-                System.out.println("OK " + servidor + " " + dados.length / 1024
-                        + " KB em " + (System.currentTimeMillis() - inicio) / 1000 + " s");
-                CACHE.mkdirs();
+                if (documento.getElementsByTagName("remark").getLength() > 0)
+                    throw new IOException(documento.getElementsByTagName("remark").item(0)
+                            .getTextContent().trim());
+                if (documento.getElementsByTagName("way").getLength() == 0)
+                    throw new IOException("O mapa retornou vazio. Confira o nome da cidade e do estado.");
                 java.nio.file.Files.write(arquivo.toPath(), dados);
+                progresso.accept("Mapa baixado. Preparando o mundo do jogo...");
                 return documento;
             } catch (Exception erro) {
-                System.out.println("FALHA " + servidor + " em "
-                        + (System.currentTimeMillis() - inicio) / 1000 + " s: " + erro);
                 ultimoErro = erro;
             }
         }
-        throw ultimoErro;
+        throw new IOException("Não foi possível baixar o mapa completo: "
+                + (ultimoErro == null ? "erro desconhecido" : ultimoErro.getMessage()), ultimoErro);
     }
 
-    public static Coordenadas buscarCidade(String nome) throws Exception {
-        String url = "https://nominatim.openstreetmap.org/search?format=xml&limit=1&q="
-                + URLEncoder.encode(nome, StandardCharsets.UTF_8);
-        Document documento = ler(pedir(url, null));
-        Element lugar = (Element) documento.getElementsByTagName("place").item(0);
-        if (lugar == null) throw new IOException("Cidade não encontrada.");
-        return new Coordenadas(Double.parseDouble(lugar.getAttribute("lat")),
-                Double.parseDouble(lugar.getAttribute("lon")));
+    /** Mantido para compatibilidade com o carregamento antigo por lote. */
+    public static Document baixarMapa(String caixa) throws Exception {
+        String consulta = "[out:xml][timeout:45];(way[highway]" + caixa
+                + ";way[building]" + caixa + ";);out geom;";
+        String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
+        Exception ultimoErro = null;
+        for (String servidor : new String[]{"https://overpass-api.de/api/interpreter",
+                "https://overpass.private.coffee/api/interpreter"}) {
+            try {
+                byte[] dados = pedir(servidor, corpo);
+                Document documento = ler(dados);
+                CACHE.mkdirs();
+                File arquivo = new File(CACHE, caixa.replaceAll("[()]", "").replace(',', '_') + ".xml");
+                java.nio.file.Files.write(arquivo.toPath(), dados);
+                return documento;
+            } catch (Exception erro) { ultimoErro = erro; }
+        }
+        throw ultimoErro;
     }
 }
