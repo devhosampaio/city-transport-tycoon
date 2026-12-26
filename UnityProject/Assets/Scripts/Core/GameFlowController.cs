@@ -9,6 +9,8 @@ namespace CityTransportTycoon
         private Screen screen = Screen.MainMenu;
         private OrbitCameraController cameraController;
         private BusStopManager busStopManager;
+        private BusRouteManager busRouteManager;
+        private string routeNameInput = "Linha 1";
         private string worldActionMessage = "";
         private string cityName = "Teresina";
         private string stateName = "Piauí";
@@ -35,6 +37,7 @@ namespace CityTransportTycoon
         {
             cameraController = controller;
             busStopManager = GetComponent<BusStopManager>();
+            busRouteManager = GetComponent<BusRouteManager>();
             hasSave = PlayerPrefs.GetInt("ctt_save_exists", 0) == 1;
             if (hasSave)
             {
@@ -244,8 +247,7 @@ namespace CityTransportTycoon
                     GUILayout.Label("Dia de operação: " + gameDay, subtitleStyle);
                     break;
                 case "LINHAS":
-                    GUILayout.Label("Gerenciamento de linhas", labelStyle);
-                    GUILayout.Label("Aqui será possível desenhar trajetos nas ruas, definir paradas e atribuir ônibus.", subtitleStyle);
+                    DrawRoutesPanel();
                     break;
                 case "GARAGEM":
                     GUILayout.Label("Frota e garagem", labelStyle);
@@ -312,6 +314,87 @@ namespace CityTransportTycoon
         }
 
 
+
+        private void DrawRoutesPanel()
+        {
+            GUILayout.Label("Gerenciamento de linhas", labelStyle);
+            GUILayout.Label("Linhas criadas: " + (busRouteManager != null ? busRouteManager.RouteCount : 0), subtitleStyle);
+            GUILayout.Space(10f);
+
+            if (busRouteManager == null || busStopManager == null)
+            {
+                GUILayout.Label("Sistema de linhas indisponível.", mutedStyle);
+                return;
+            }
+
+            GUILayout.Label("1. Escolha as paradas na ordem do percurso", labelStyle);
+            IReadOnlyList<BusStopData> stops = busStopManager.Stops;
+            if (stops.Count == 0)
+            {
+                GUILayout.Label("Construa pelo menos duas paradas antes de criar uma linha.", subtitleStyle);
+            }
+            else
+            {
+                for (int i = 0; i < stops.Count; i++)
+                {
+                    BusStopData stop = stops[i];
+                    bool selected = busRouteManager.DraftStopIds.Contains(stop.Id);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(stop.Name, subtitleStyle, GUILayout.Width(180f));
+                    GUILayout.FlexibleSpace();
+                    GUI.enabled = !selected;
+                    if (GUILayout.Button(selected ? "ADICIONADA" : "ADICIONAR", selected ? smallButtonStyle : buttonStyle,
+                            GUILayout.Width(112f), GUILayout.Height(32f)))
+                    {
+                        busRouteManager.AddStopToDraft(stop.Id, out worldActionMessage);
+                    }
+                    GUI.enabled = true;
+                    GUILayout.EndHorizontal();
+                }
+            }
+
+            GUILayout.Space(8f);
+            GUILayout.Label("2. Sequência da linha (" + busRouteManager.DraftStopIds.Count + " paradas)", labelStyle);
+            IReadOnlyList<int> draft = busRouteManager.DraftStopIds;
+            for (int i = 0; i < draft.Count; i++)
+            {
+                BusStopData stop = null;
+                for (int s = 0; s < stops.Count; s++)
+                    if (stops[s].Id == draft[i]) { stop = stops[s]; break; }
+                GUILayout.Label((i + 1) + ". " + (stop != null ? stop.Name : "Parada removida"), subtitleStyle);
+            }
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("REMOVER ÚLTIMA", buttonStyle, GUILayout.Height(34f)))
+                busRouteManager.RemoveLastDraftStop();
+            if (GUILayout.Button("LIMPAR", buttonStyle, GUILayout.Height(34f)))
+                busRouteManager.ClearDraft();
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(8f);
+            GUILayout.Label("3. Nome da linha", labelStyle);
+            routeNameInput = GUILayout.TextField(routeNameInput, fieldStyle, GUILayout.Height(38f));
+            GUI.enabled = draft.Count >= 2;
+            if (GUILayout.Button("CRIAR LINHA", primaryButtonStyle, GUILayout.Height(44f)))
+            {
+                if (busRouteManager.TryCreateRoute(routeNameInput, out worldActionMessage))
+                    routeNameInput = "Linha " + (busRouteManager.RouteCount + 1);
+            }
+            GUI.enabled = true;
+
+            GUILayout.Space(12f);
+            GUILayout.Label("Linhas em operação cadastradas", labelStyle);
+            IReadOnlyList<BusRouteData> routes = busRouteManager.Routes;
+            for (int i = 0; i < routes.Count; i++)
+                GUILayout.Label(routes[i].Name + "  •  " + routes[i].StopIds.Count + " paradas", subtitleStyle);
+
+            if (!string.IsNullOrEmpty(worldActionMessage))
+            {
+                GUILayout.Space(8f);
+                GUILayout.Label(worldActionMessage, mutedStyle);
+            }
+        }
+
         private void TryPlaceBusStopFromMouse()
         {
             Vector3 mouse = Input.mousePosition;
@@ -353,6 +436,8 @@ namespace CityTransportTycoon
         {
             if (busStopManager != null)
                 busStopManager.SaveToPrefs();
+            if (busRouteManager != null)
+                busRouteManager.SaveToPrefs();
             PlayerPrefs.SetInt("ctt_save_exists", 1);
             PlayerPrefs.SetString("ctt_city", cityName);
             PlayerPrefs.SetString("ctt_state", stateName);
