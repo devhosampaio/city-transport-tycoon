@@ -148,8 +148,14 @@ namespace CityTransportTycoon
                 route.Path.Add(nextStop.Position + Vector3.up * 0.25f);
             }
 
+            // Complete the circuit by returning through the same streets in reverse order.
+            // This keeps vehicles moving continuously instead of teleporting to the first stop.
+            int outboundPointCount = route.Path.Count;
+            for (int p = outboundPointCount - 2; p > 0; p--)
+                route.Path.Add(route.Path[p]);
+
             message = string.Empty;
-            return route.Path.Count >= 2;
+            return route.Path.Count >= 3;
         }
 
         private void CreateRouteVisual(BusRouteData route)
