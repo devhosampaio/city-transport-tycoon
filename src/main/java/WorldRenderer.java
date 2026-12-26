@@ -66,14 +66,15 @@ public final class WorldRenderer {
         Point2D origem=tela(jogo,new LinhaPropria.Pt(0,0),0);
         g.setPaint(new TexturePaint(RenderAssets.GRAMA,new Rectangle2D.Double(origem.getX(),origem.getY(),48,48)));
         g.fillRect(0,0,jogo.getWidth(),jogo.getHeight());
+        // Renderiza a geometria voxel em 3D com z-buffer, evitando a
+        // sobreposição incorreta dos objetos desenhados apenas por ordem 2D.
+        Voxel3DRenderer.desenhar(g,jogo);
+        // A rota fica sobre a malha viária para continuar legível.
         for(LinhaPropria.Linha l:jogo.s.linhas){
             g.setColor(l.cor);
             g.setStroke(new BasicStroke(4));
             g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));
         }
-        // Renderiza a geometria voxel em 3D com z-buffer, evitando a
-        // sobreposição incorreta dos objetos desenhados apenas por ordem 2D.
-        Voxel3DRenderer.desenhar(g,jogo);
         for(WorldSceneBuilder.Cena c:jogo.cena()){
             if(c.predio()!=null){
                 double altura=Math.max(13,c.predio().altura());
