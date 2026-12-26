@@ -4,6 +4,14 @@ namespace CityTransportTycoon
 {
     public sealed class GameBootstrap : MonoBehaviour
     {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void CreateAutomatically()
+        {
+            if (FindObjectOfType<GameBootstrap>() != null) return;
+            var game = new GameObject("City Transport Tycoon");
+            game.AddComponent<GameBootstrap>();
+        }
+
         [SerializeField] private bool generateDemoCity = true;
         [SerializeField] private int citySeed = 8241;
 
