@@ -17,7 +17,7 @@ public final class SimulationEngine {
             if (!atendida) continue;
 
             long edificiosProximos = estado.predios.stream()
-                    .filter(predio -> predio.base[0].dist(parada.p) < 300)
+                    .filter(predio -> predio.base()[0].dist(parada.p) < 300)
                     .count();
             parada.fila = Math.min(60,
                     parada.fila + (0.5 + Math.min(edificiosProximos, 300) / 200.0) * dt);
