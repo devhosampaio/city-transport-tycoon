@@ -19,6 +19,7 @@ public final class GameSessionController {
         jogo.s.camY = 550;
         jogo.s.cidade = cidade.nome() + ", " + cidade.estado();
         jogo.s.mapaCompleto = true;
+        jogo.s.versaoImplantacaoPredios = 2;
         jogo.s.blocos.add(new LinhaPropria.Bloco(0, 0));
         jogo.grafo.clear();
         jogo.rascunho = null;
@@ -105,6 +106,25 @@ public final class GameSessionController {
         try {
             jogo.s = SaveManager.carregar(LinhaPropria.SAVE);
             if (jogo.s.viasOnibus == null) jogo.s.viasOnibus = new java.util.ArrayList<>();
+            if (jogo.s.versaoImplantacaoPredios < 2) {
+                java.util.List<LinhaPropria.Predio> ajustados = new java.util.ArrayList<>();
+                for (LinhaPropria.Predio predio : jogo.s.predios) {
+                    LinhaPropria.Pt[] base = predio.base();
+                    double cx = 0, cy = 0;
+                    for (LinhaPropria.Pt ponto : base) { cx += ponto.x(); cy += ponto.y(); }
+                    cx /= base.length; cy /= base.length;
+                    LinhaPropria.Pt[] menor = new LinhaPropria.Pt[base.length];
+                    for (int i = 0; i < base.length; i++)
+                        menor[i] = new LinhaPropria.Pt(cx + (base[i].x() - cx) * 0.72,
+                                cy + (base[i].y() - cy) * 0.72);
+                    ajustados.add(new LinhaPropria.Predio(menor, predio.altura(),
+                            predio.tipo(), predio.nome()));
+                }
+                jogo.s.predios.clear();
+                jogo.s.predios.addAll(ajustados);
+                jogo.s.versaoImplantacaoPredios = 2;
+                jogo.construtorCena.invalidar();
+            }
             if (!jogo.s.viasOnibus.isEmpty()) jogo.s.viasOnibus.forEach(jogo::ligar);
             else jogo.s.ruas.forEach(jogo::ligar);
         } catch (Exception e) {

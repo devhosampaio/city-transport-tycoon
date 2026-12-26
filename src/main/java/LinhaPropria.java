@@ -31,6 +31,7 @@ public class LinhaPropria extends JPanel {
         int entregues;
         String cidade = "";
         boolean mapaCompleto;
+        int versaoImplantacaoPredios;
         Set<Bloco> blocos = new HashSet<>();
         Set<Long> vias = new HashSet<>();
         List<Pt[]> ruas = new ArrayList<>();
