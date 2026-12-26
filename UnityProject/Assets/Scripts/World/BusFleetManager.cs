@@ -64,6 +64,16 @@ namespace CityTransportTycoon
             }
         }
 
+        public void ClearForNewGame()
+        {
+            vehicles.Clear();
+            busVisuals.Clear();
+            if (fleetRoot != null)
+                for (int i = fleetRoot.childCount - 1; i >= 0; i--)
+                    Object.Destroy(fleetRoot.GetChild(i).gameObject);
+            PlayerPrefs.DeleteKey("ctt_bus_fleet");
+        }
+
         public bool TryPurchaseStarterBus(out string message)
         {
             var vehicle = new BusVehicleData
