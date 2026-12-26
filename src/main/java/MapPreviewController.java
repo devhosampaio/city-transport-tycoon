@@ -8,9 +8,13 @@ public final class MapPreviewController {
     public static void buscar(LinhaPropria jogo){
         if (jogo.s.mapaCompleto) return;
         if(jogo.buscandoPrevia||jogo.baixando||System.currentTimeMillis()<jogo.pausaAte)return;
-        boolean primeiro=jogo.s.blocos.isEmpty();
+        // Também recupera saves antigos em que o lote inicial foi marcado como
+        // comprado mesmo tendo recebido uma resposta vazia do Overpass.
+        boolean primeiro = jogo.s.blocos.isEmpty()
+                || (jogo.s.blocos.contains(new LinhaPropria.Bloco(0, 0))
+                    && jogo.s.ruas.isEmpty() && jogo.s.predios.isEmpty());
         Set<LinhaPropria.Bloco> faltam=new LinkedHashSet<>();
-        if(primeiro)faltam.add(new LinhaPropria.Bloco(0,0));
+        if (primeiro) faltam.add(new LinhaPropria.Bloco(0, 0));
         for(LinhaPropria.Bloco o:jogo.s.blocos)for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
             LinhaPropria.Bloco b=new LinhaPropria.Bloco(o.i()+i,o.j()+j);
             if(!jogo.s.blocos.contains(b)&&!jogo.baixados.containsKey(b))faltam.add(b);
