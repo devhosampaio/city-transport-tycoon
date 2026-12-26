@@ -85,28 +85,17 @@ public final class WorldRenderer {
         for(Path2D rua:ruasVisiveis)g.draw(rua);
         g.setStroke(new BasicStroke(4));
         for(LinhaPropria.Linha l:jogo.s.linhas){g.setColor(l.cor);g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));}
+        // Renderiza a geometria voxel em 3D com z-buffer, evitando a
+        // sobreposição incorreta dos objetos desenhados apenas por ordem 2D.
+        Voxel3DRenderer.desenhar(g,jogo);
         for(WorldSceneBuilder.Cena c:jogo.cena()){
-            Point2D q=tela(jogo,c.predio()!=null?c.predio().base()[0]:c.arvore(),0);
-            if(q.getX() < -200||q.getX()>jogo.getWidth()+200||q.getY() < -100||q.getY()>jogo.getHeight()+300)continue;
             if(c.predio()!=null){
-                int cor=Arrays.hashCode(c.predio().base());
-                Color parede=paredePorTipo(c.predio().tipo(),cor);
-                Color telhado=telhadoPorTipo(c.predio().tipo(),cor);
                 double altura=Math.max(13,c.predio().altura());
-                if ("hospital".equals(c.predio().tipo()) || "universidade".equals(c.predio().tipo())
-                        || "shopping".equals(c.predio().tipo()) || "aeroporto".equals(c.predio().tipo()))
+                if("hospital".equals(c.predio().tipo())||"universidade".equals(c.predio().tipo())
+                        ||"shopping".equals(c.predio().tipo())||"aeroporto".equals(c.predio().tipo()))
                     altura=Math.max(18,altura);
-                desenharPredioVoxel(jogo,g,c.predio(),altura,parede,telhado);
                 desenharIdentificacao(g,jogo,c.predio(),altura);
-            }else{
-                desenharArvoreVoxel(jogo,g,c.arvore());
             }
-        }
-        for(LinhaPropria.Linha l:jogo.s.linhas)for(LinhaPropria.Onibus b:l.onibus){
-            LinhaPropria.Pt c=SimulationEngine.em(l.rota,b.d);double cos=Math.cos(b.rumo),sen=Math.sin(b.rumo);
-            LinhaPropria.Pt[] base=new LinhaPropria.Pt[4];double[][] q={{-16,-7},{16,-7},{16,7},{-16,7}};
-            for(int k=0;k<4;k++)base[k]=new LinhaPropria.Pt(c.x()+q[k][0]*cos-q[k][1]*sen,c.y()+q[k][0]*sen+q[k][1]*cos);
-            desenharOnibusVoxel(jogo,g,base,l.cor);
         }
         LinhaPropria.Bloco sobre=jogo.mouse==null?null:LinhaPropria.bloco(jogo.mundo(jogo.mouse));
         Area escuro=new Area(new Rectangle(jogo.getWidth(),jogo.getHeight()));
