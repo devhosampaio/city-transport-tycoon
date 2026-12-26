@@ -12,7 +12,7 @@ import org.w3c.dom.*;
 public final class MapService {
     private static final File CACHE = new File(System.getProperty("user.home"), ".linhapropria-mapas");
     private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10)).build();
+            .connectTimeout(Duration.ofSeconds(25)).build();
 
     private MapService() {}
 
@@ -21,7 +21,7 @@ public final class MapService {
 
     private static byte[] pedir(String url, String corpo) throws Exception {
         HttpRequest.Builder requisicao = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(45))
+                .timeout(Duration.ofSeconds(100))
                 .header("User-Agent", "LinhaPropria/0.4 (city map preloader)");
         if (corpo != null) {
             requisicao.header("Content-Type", "application/x-www-form-urlencoded")
@@ -142,7 +142,7 @@ public final class MapService {
             String area = "";
             String caixa = String.format(Locale.US, "(%.7f,%.7f,%.7f,%.7f)",
                     sul, oeste, norte, leste);
-            String consulta = "[out:xml][timeout:60];(way" + area
+            String consulta = "[out:xml][timeout:90];(way" + area
                     + "[highway]" + caixa + ";way" + area + "[building]" + caixa
                     + ";way" + area + "[amenity~\"^(hospital|clinic|university|college|school|kindergarten|pharmacy|marketplace|fire_station|police|bank|supermarket)$\"]" + caixa
                     + ";way" + area + "[shop]" + caixa
@@ -173,6 +173,13 @@ public final class MapService {
             }
 
             if (parte == null) {
+                // Uma falha ao estabelecer conexão não é causada pelo tamanho da área.
+                // Subdividir nesse caso multiplica requisições inúteis e piora o bloqueio.
+                if (falhaDeConexao(falha)) {
+                    throw new IOException("Não foi possível estabelecer conexão com os servidores "
+                            + "do OpenStreetMap/Overpass. Verifique a conexão com a internet e tente "
+                            + "novamente. Detalhe: " + falha.getMessage(), falha);
+                }
                 if (nivel >= 5 || (norte - sul) < 0.0005 || (leste - oeste) < 0.0005) {
                     throw new IOException("Falha ao baixar uma pequena área do mapa: "
                             + (falha == null ? "erro desconhecido" : falha.getMessage()), falha);
@@ -202,6 +209,29 @@ public final class MapService {
         progresso.accept("Mapa da cidade: " + concluidas[0] + " áreas concluídas"
                 + (subdivisoes[0] > 0 ? " (" + subdivisoes[0] + " subdivisões extras)" : "")
                 + "...");
+    }
+
+    private static boolean falhaDeConexao(Throwable erro) {
+        for (Throwable atual = erro; atual != null; atual = atual.getCause()) {
+            if (atual instanceof HttpConnectTimeoutException
+                    || atual instanceof ConnectException
+                    || atual instanceof UnknownHostException
+                    || atual instanceof NoRouteToHostException) {
+                return true;
+            }
+            String mensagem = atual.getMessage();
+            if (mensagem != null) {
+                String texto = mensagem.toLowerCase(Locale.ROOT);
+                if (texto.contains("connect timed out")
+                        || texto.contains("connection timed out")
+                        || texto.contains("network is unreachable")
+                        || texto.contains("no route to host")
+                        || texto.contains("unknown host")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static byte[] serializar(Document documento) throws Exception {
