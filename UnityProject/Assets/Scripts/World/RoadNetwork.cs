@@ -180,6 +180,43 @@ namespace CityTransportTycoon
             return TryFindPath(from.Id, to.Id, out path);
         }
 
+
+        public bool TryGetNearestRoadPoint(Vector3 position, out RoadSegment nearestSegment,
+            out Vector3 roadPoint, out Vector3 sideDirection, out float distance)
+        {
+            nearestSegment = null;
+            roadPoint = Vector3.zero;
+            sideDirection = Vector3.right;
+            distance = float.PositiveInfinity;
+
+            for (int i = 0; i < segments.Count; i++)
+            {
+                RoadSegment segment = segments[i];
+                Vector3 a = nodeById[segment.StartNodeId].Position;
+                Vector3 b = nodeById[segment.EndNodeId].Position;
+                Vector3 ab = b - a;
+                float lengthSquared = ab.sqrMagnitude;
+                if (lengthSquared < 0.001f) continue;
+
+                float t = Mathf.Clamp01(Vector3.Dot(position - a, ab) / lengthSquared);
+                Vector3 point = a + ab * t;
+                float candidateDistance = Vector3.Distance(
+                    new Vector3(position.x, 0f, position.z),
+                    new Vector3(point.x, 0f, point.z));
+
+                if (candidateDistance < distance)
+                {
+                    distance = candidateDistance;
+                    nearestSegment = segment;
+                    roadPoint = point;
+                    Vector3 direction = ab.normalized;
+                    sideDirection = new Vector3(-direction.z, 0f, direction.x);
+                }
+            }
+
+            return nearestSegment != null;
+        }
+
         private void AddNode(int id, Vector3 position)
         {
             var node = new RoadNode { Id = id, Position = position };
