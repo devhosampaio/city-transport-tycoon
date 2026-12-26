@@ -1,0 +1,348 @@
+using UnityEngine;
+
+namespace CityTransportTycoon
+{
+    public sealed class GameFlowController : MonoBehaviour
+    {
+        private enum Screen { MainMenu, NewGame, Playing, Paused }
+
+        private Screen screen = Screen.MainMenu;
+        private OrbitCameraController cameraController;
+        private string cityName = "Teresina";
+        private string stateName = "Piauí";
+        private string companyName = "Nova empresa";
+        private string activePanel = "";
+        private float gameMinutes = 8f * 60f;
+        private float money = 250000f;
+        private int gameDay = 1;
+        private int speed = 1;
+        private bool hasSave;
+
+        private GUIStyle titleStyle;
+        private GUIStyle subtitleStyle;
+        private GUIStyle panelStyle;
+        private GUIStyle buttonStyle;
+        private GUIStyle primaryButtonStyle;
+        private GUIStyle smallButtonStyle;
+        private GUIStyle hudStyle;
+        private GUIStyle labelStyle;
+        private GUIStyle fieldStyle;
+        private GUIStyle mutedStyle;
+
+        public void Initialize(OrbitCameraController controller)
+        {
+            cameraController = controller;
+            hasSave = PlayerPrefs.GetInt("ctt_save_exists", 0) == 1;
+            if (hasSave)
+            {
+                cityName = PlayerPrefs.GetString("ctt_city", "Teresina");
+                stateName = PlayerPrefs.GetString("ctt_state", "Piauí");
+                companyName = PlayerPrefs.GetString("ctt_company", "Minha empresa");
+                money = PlayerPrefs.GetFloat("ctt_money", 250000f);
+                gameDay = PlayerPrefs.GetInt("ctt_day", 1);
+                gameMinutes = PlayerPrefs.GetFloat("ctt_minutes", 480f);
+            }
+            SetCameraEnabled(false);
+        }
+
+        private void Update()
+        {
+            if (screen == Screen.Playing && speed > 0)
+            {
+                gameMinutes += Time.deltaTime * speed * 2.0f;
+                if (gameMinutes >= 1440f)
+                {
+                    gameMinutes -= 1440f;
+                    gameDay++;
+                    SaveGame();
+                }
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (screen == Screen.Playing)
+                {
+                    screen = Screen.Paused;
+                    SetCameraEnabled(false);
+                }
+                else if (screen == Screen.Paused)
+                {
+                    screen = Screen.Playing;
+                    SetCameraEnabled(true);
+                    activePanel = "";
+                }
+                else if (screen == Screen.NewGame)
+                    screen = Screen.MainMenu;
+                else if (screen == Screen.MainMenu)
+                    Application.Quit();
+            }
+        }
+
+        private void OnGUI()
+        {
+            EnsureStyles();
+            switch (screen)
+            {
+                case Screen.MainMenu: DrawMainMenu(); break;
+                case Screen.NewGame: DrawNewGame(); break;
+                case Screen.Playing: DrawGameHud(); break;
+                case Screen.Paused: DrawGameHud(); DrawPauseMenu(); break;
+            }
+        }
+
+        private void DrawMainMenu()
+        {
+            DrawDimmer(0.62f);
+            float width = Mathf.Min(560f, Screen.width - 40f);
+            float height = 500f;
+            GUILayout.BeginArea(new Rect(48f, Mathf.Max(28f, (Screen.height - height) * 0.5f), width, height));
+            GUILayout.Label("CITY TRANSPORT", subtitleStyle);
+            GUILayout.Space(12f);
+            GUILayout.Label("TYCOON", titleStyle);
+            GUILayout.Label("Construa sua empresa. Conecte a cidade.", subtitleStyle);
+            GUILayout.Space(42f);
+
+            if (GUILayout.Button("NOVA PARTIDA", primaryButtonStyle, GUILayout.Height(56f)))
+                screen = Screen.NewGame;
+
+            GUI.enabled = hasSave;
+            if (GUILayout.Button("CONTINUAR", buttonStyle, GUILayout.Height(50f)))
+            {
+                LoadSavedGame();
+                EnterGame();
+            }
+            GUI.enabled = true;
+
+            if (GUILayout.Button("SAIR", buttonStyle, GUILayout.Height(46f)))
+                Application.Quit();
+
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("SIMULADOR DE TRANSPORTE URBANO", mutedStyle);
+            GUILayout.EndArea();
+        }
+
+        private void DrawNewGame()
+        {
+            DrawDimmer(0.76f);
+            float width = Mathf.Min(620f, Screen.width - 36f);
+            float height = 510f;
+            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height), panelStyle);
+            GUILayout.Label("NOVA PARTIDA", titleStyle);
+            GUILayout.Label("Configure o início da sua empresa de transporte.", subtitleStyle);
+            GUILayout.Space(24f);
+
+            GUILayout.Label("CIDADE", labelStyle);
+            cityName = GUILayout.TextField(cityName, fieldStyle, GUILayout.Height(42f));
+            GUILayout.Space(10f);
+            GUILayout.Label("ESTADO", labelStyle);
+            stateName = GUILayout.TextField(stateName, fieldStyle, GUILayout.Height(42f));
+            GUILayout.Space(10f);
+            GUILayout.Label("NOME DA EMPRESA", labelStyle);
+            companyName = GUILayout.TextField(companyName, fieldStyle, GUILayout.Height(42f));
+            GUILayout.Space(24f);
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("VOLTAR", buttonStyle, GUILayout.Height(48f)))
+                screen = Screen.MainMenu;
+            if (GUILayout.Button("COMEÇAR", primaryButtonStyle, GUILayout.Height(48f)))
+            {
+                cityName = string.IsNullOrWhiteSpace(cityName) ? "Teresina" : cityName.Trim();
+                stateName = string.IsNullOrWhiteSpace(stateName) ? "Piauí" : stateName.Trim();
+                companyName = string.IsNullOrWhiteSpace(companyName) ? "Minha empresa" : companyName.Trim();
+                money = 250000f;
+                gameDay = 1;
+                gameMinutes = 480f;
+                speed = 1;
+                activePanel = "";
+                SaveGame();
+                EnterGame();
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawGameHud()
+        {
+            DrawTopBar();
+            DrawBottomBar();
+            if (!string.IsNullOrEmpty(activePanel))
+                DrawActionPanel();
+        }
+
+        private void DrawTopBar()
+        {
+            GUILayout.BeginArea(new Rect(16f, 14f, Screen.width - 32f, 64f), hudStyle);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(companyName.ToUpperInvariant(), labelStyle, GUILayout.Width(230f));
+            GUILayout.Label(cityName + " - " + stateName, mutedStyle, GUILayout.Width(220f));
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("DIA " + gameDay, labelStyle, GUILayout.Width(75f));
+            GUILayout.Label(GetClock(), labelStyle, GUILayout.Width(76f));
+            GUILayout.Label("$ " + money.ToString("N0"), labelStyle, GUILayout.Width(145f));
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawBottomBar()
+        {
+            float width = Mathf.Min(760f, Screen.width - 32f);
+            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, Screen.height - 78f, width, 62f), hudStyle);
+            GUILayout.BeginHorizontal();
+            DrawToolButton("VISÃO GERAL", "VISÃO GERAL");
+            DrawToolButton("LINHAS", "LINHAS");
+            DrawToolButton("GARAGEM", "GARAGEM");
+            DrawToolButton("PARADAS", "PARADAS");
+            DrawToolButton("CIDADE", "CIDADE");
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(speed == 0 ? "▶" : "Ⅱ", smallButtonStyle, GUILayout.Width(42f), GUILayout.Height(40f)))
+                speed = speed == 0 ? 1 : 0;
+            if (GUILayout.Button("1x", speed == 1 ? primaryButtonStyle : smallButtonStyle, GUILayout.Width(46f), GUILayout.Height(40f))) speed = 1;
+            if (GUILayout.Button("2x", speed == 2 ? primaryButtonStyle : smallButtonStyle, GUILayout.Width(46f), GUILayout.Height(40f))) speed = 2;
+            if (GUILayout.Button("3x", speed == 3 ? primaryButtonStyle : smallButtonStyle, GUILayout.Width(46f), GUILayout.Height(40f))) speed = 3;
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawToolButton(string label, string panel)
+        {
+            bool selected = activePanel == panel;
+            if (GUILayout.Button(label, selected ? primaryButtonStyle : smallButtonStyle, GUILayout.Height(40f)))
+                activePanel = selected ? "" : panel;
+        }
+
+        private void DrawActionPanel()
+        {
+            float width = Mathf.Min(420f, Screen.width - 32f);
+            GUILayout.BeginArea(new Rect(16f, 92f, width, Screen.height - 190f), panelStyle);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(activePanel, titleStyle);
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("FECHAR", smallButtonStyle, GUILayout.Width(82f), GUILayout.Height(34f)))
+                activePanel = "";
+            GUILayout.EndHorizontal();
+            GUILayout.Space(12f);
+
+            switch (activePanel)
+            {
+                case "VISÃO GERAL":
+                    GUILayout.Label("Resumo da operação", labelStyle);
+                    GUILayout.Label("Empresa: " + companyName, subtitleStyle);
+                    GUILayout.Label("Localização: " + cityName + " - " + stateName, subtitleStyle);
+                    GUILayout.Label("Capital disponível: $ " + money.ToString("N0"), subtitleStyle);
+                    GUILayout.Label("Dia de operação: " + gameDay, subtitleStyle);
+                    break;
+                case "LINHAS":
+                    GUILayout.Label("Gerenciamento de linhas", labelStyle);
+                    GUILayout.Label("Aqui será possível desenhar trajetos nas ruas, definir paradas e atribuir ônibus.", subtitleStyle);
+                    break;
+                case "GARAGEM":
+                    GUILayout.Label("Frota e garagem", labelStyle);
+                    GUILayout.Label("Aqui você poderá comprar, administrar e atribuir veículos às linhas.", subtitleStyle);
+                    break;
+                case "PARADAS":
+                    GUILayout.Label("Pontos de parada", labelStyle);
+                    GUILayout.Label("Aqui você poderá posicionar e melhorar pontos de ônibus no mapa.", subtitleStyle);
+                    break;
+                case "CIDADE":
+                    GUILayout.Label("Cidade: " + cityName, labelStyle);
+                    GUILayout.Label("O mapa real e a geração urbana por regiões serão integrados nesta área do projeto.", subtitleStyle);
+                    break;
+            }
+            GUILayout.EndArea();
+        }
+
+        private void DrawPauseMenu()
+        {
+            DrawDimmer(0.68f);
+            float width = Mathf.Min(460f, Screen.width - 36f);
+            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, (Screen.height - 330f) * 0.5f, width, 330f), panelStyle);
+            GUILayout.Label("JOGO PAUSADO", titleStyle);
+            GUILayout.Space(24f);
+            if (GUILayout.Button("CONTINUAR", primaryButtonStyle, GUILayout.Height(48f)))
+            {
+                screen = Screen.Playing;
+                SetCameraEnabled(true);
+            }
+            if (GUILayout.Button("SALVAR PARTIDA", buttonStyle, GUILayout.Height(46f)))
+                SaveGame();
+            if (GUILayout.Button("MENU PRINCIPAL", buttonStyle, GUILayout.Height(46f)))
+            {
+                SaveGame();
+                screen = Screen.MainMenu;
+                SetCameraEnabled(false);
+            }
+            GUILayout.EndArea();
+        }
+
+        private void EnterGame()
+        {
+            screen = Screen.Playing;
+            SetCameraEnabled(true);
+        }
+
+        private void SetCameraEnabled(bool enabled)
+        {
+            if (cameraController != null) cameraController.enabled = enabled;
+        }
+
+        private void SaveGame()
+        {
+            PlayerPrefs.SetInt("ctt_save_exists", 1);
+            PlayerPrefs.SetString("ctt_city", cityName);
+            PlayerPrefs.SetString("ctt_state", stateName);
+            PlayerPrefs.SetString("ctt_company", companyName);
+            PlayerPrefs.SetFloat("ctt_money", money);
+            PlayerPrefs.SetInt("ctt_day", gameDay);
+            PlayerPrefs.SetFloat("ctt_minutes", gameMinutes);
+            PlayerPrefs.Save();
+            hasSave = true;
+        }
+
+        private void LoadSavedGame()
+        {
+            cityName = PlayerPrefs.GetString("ctt_city", "Teresina");
+            stateName = PlayerPrefs.GetString("ctt_state", "Piauí");
+            companyName = PlayerPrefs.GetString("ctt_company", "Minha empresa");
+            money = PlayerPrefs.GetFloat("ctt_money", 250000f);
+            gameDay = PlayerPrefs.GetInt("ctt_day", 1);
+            gameMinutes = PlayerPrefs.GetFloat("ctt_minutes", 480f);
+        }
+
+        private string GetClock()
+        {
+            int total = Mathf.FloorToInt(gameMinutes) % 1440;
+            return (total / 60).ToString("00") + ":" + (total % 60).ToString("00");
+        }
+
+        private void DrawDimmer(float alpha)
+        {
+            Color previous = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, alpha);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
+
+        private void EnsureStyles()
+        {
+            if (titleStyle != null) return;
+            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, normal = { textColor = Color.white }, wordWrap = true };
+            subtitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = new Color(0.76f, 0.81f, 0.82f) }, wordWrap = true };
+            panelStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(26, 26, 24, 24), normal = { background = MakeTexture(new Color(0.055f, 0.085f, 0.10f, 0.97f)) } };
+            buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(18, 12, 8, 8), normal = { textColor = Color.white, background = MakeTexture(new Color(0.12f, 0.18f, 0.20f)) }, hover = { textColor = Color.white, background = MakeTexture(new Color(0.19f, 0.27f, 0.29f)) } };
+            primaryButtonStyle = new GUIStyle(buttonStyle) { alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.08f, 0.10f, 0.10f), background = MakeTexture(new Color(0.91f, 0.62f, 0.27f)) }, hover = { textColor = Color.black, background = MakeTexture(new Color(1f, 0.72f, 0.36f)) } };
+            smallButtonStyle = new GUIStyle(buttonStyle) { fontSize = 11, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(7, 7, 5, 5) };
+            hudStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(16, 16, 10, 10), normal = { background = MakeTexture(new Color(0.045f, 0.07f, 0.08f, 0.94f)) } };
+            labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = Color.white }, wordWrap = true };
+            fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 16, padding = new RectOffset(12, 12, 9, 9), normal = { textColor = Color.white, background = MakeTexture(new Color(0.12f, 0.17f, 0.18f)) } };
+            mutedStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.62f, 0.70f, 0.70f) } };
+        }
+
+        private static Texture2D MakeTexture(Color color)
+        {
+            var texture = new Texture2D(1, 1);
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            return texture;
+        }
+    }
+}
