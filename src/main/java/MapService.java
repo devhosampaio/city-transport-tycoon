@@ -245,12 +245,15 @@ public final class MapService {
 
     /** Mantido para compatibilidade com o carregamento antigo por lote. */
     public static Document baixarMapa(String caixa) throws Exception {
-        String consulta = "[out:xml][timeout:45];(way[highway]" + caixa
+        String consulta = "[out:xml][timeout:60];(way[highway]" + caixa
                 + ";way[building]" + caixa + ";);out geom;";
         String corpo = "data=" + URLEncoder.encode(consulta, StandardCharsets.UTF_8);
         Exception ultimoErro = null;
-        for (String servidor : new String[]{"https://overpass-api.de/api/interpreter",
-                "https://overpass.private.coffee/api/interpreter"}) {
+        for (String servidor : new String[]{
+                "https://overpass.nchc.org.tw/api/interpreter",
+                "https://overpass.private.coffee/api/interpreter",
+                "https://overpass.kumi.systems/api/interpreter",
+                "https://overpass-api.de/api/interpreter"}) {
             try {
                 byte[] dados = pedir(servidor, corpo);
                 Document documento = ler(dados);
