@@ -7,7 +7,7 @@ Esta versão continua a organização gradual do projeto Java/Swing, preservando
 - A simulação foi extraída de `LinhaPropria.java` para `SimulationEngine.java`.
 - A nova classe concentra a geração de passageiros nas paradas, o deslocamento dos ônibus, o embarque e desembarque, a orientação dos veículos e os efeitos financeiros.
 - `LinhaPropria.java` mantém o estado e a integração com a interface, delegando a atualização do tempo ao motor de simulação.
-- O cálculo de comprimento e interpolação da rota também foi centralizado no motor.
+- O cálculo de comprimento e interpolação da rota também foi centralizado no motor.\n- A barra de ferramentas foi extraída para `GameToolbar.java`, preservando os seis comandos existentes.\n- Os utilitários de desenho isométrico foram extraídos para `WorldRenderer.java`, incluindo projeção, polígonos, blocos e sólidos.
 
 ## Como executar
 
