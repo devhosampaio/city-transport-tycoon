@@ -63,58 +63,9 @@ public class LinhaPropria extends JPanel {
     double preco() { return Math.round(5000 * Math.pow(1.4, Math.max(0, s.blocos.size() - 1))); }
     boolean vizinho(Bloco b) { return s.blocos.stream().anyMatch(o -> Math.max(Math.abs(o.i - b.i), Math.abs(o.j - b.j)) == 1); }
 
-    void clicar(Point ponto, boolean direito) {
-        Pt w = mundo(ponto);
-        Bloco b = bloco(w);
-        Parada perto = s.paradas.stream().filter(p -> WorldRenderer.tela(this, p.p, 0).distance(ponto) < 12).findFirst().orElse(null);
-        if (direito) {
-            if (perto != null && rascunho == null) {
-                s.paradas.remove(perto);
-                s.linhas.removeIf(l -> l.paradas.contains(perto));
-            }
-        } else if (rascunho != null) {
-            if (perto != null && (rascunho.paradas.isEmpty() || rascunho.paradas.get(rascunho.paradas.size() - 1) != perto)) {
-                rascunho.paradas.add(perto);
-                aviso = rascunho.paradas.size() + " parada(s). Toque em Concluir.";
-            }
-        } else if (!s.blocos.contains(b)) comprar(b);
-        else if (criandoParada) {
-            Pt no = maisPerto(w);
-            if (no == null || no.dist(w) > 80) aviso = "Clique mais perto de uma rua.";
-            else s.paradas.add(new Parada(no));
-        }
-        repaint();
-    }
-
-    void comprar(Bloco b) {
-        if (baixando || s.blocos.isEmpty()) return;
-        double valor = preco();
-        if (!vizinho(b)) { aviso = "Compre antes um bloco vizinho."; return; }
-        if (s.dinheiro < valor) { aviso = "Dinheiro insuficiente."; return; }
-        if (JOptionPane.showConfirmDialog(this, "Comprar por R$ " + (int) valor + "?", "Bloco", JOptionPane.YES_NO_OPTION) != 0) return;
-        Document pronto = baixados.get(b);
-        if (pronto != null) { liberar(b, valor, pronto); return; }
-        baixando = true;
-        aviso = "Baixando ruas e prédios...";
-        String caixa = caixa(b);
-        new Thread(() -> {
-            try {
-                Document d = mapa(caixa);
-                SwingUtilities.invokeLater(() -> { liberar(b, valor, d); baixando = false; });
-            } catch (Exception e) {
-                SwingUtilities.invokeLater(() -> { aviso = "Falha ao baixar o mapa (" + e.getMessage() + "). Tente de novo."; baixando = false; });
-            }
-        }).start();
-    }
-    void liberar(Bloco b, double valor, Document d) {
-        filtro = b;
-        carregar(d);
-        filtro = null;
-        s.blocos.add(b);
-        s.dinheiro -= valor;
-        refazerPrevia();
-        aviso = "Bloco liberado. Toque em Parada para criar pontos.";
-    }
+    void clicar(Point ponto,boolean direito){GameInteractionController.clicar(this,ponto,direito);}
+    void comprar(Bloco b){GameInteractionController.comprar(this,b);}
+    void liberar(Bloco b,double valor,Document d){GameInteractionController.liberar(this,b,valor,d);}
 
     double lat(double y) { return s.lat + y / 111320; }
     double lon(double x) { return s.lon + x / (111320 * Math.cos(Math.toRadians(s.lat))); }
@@ -127,61 +78,9 @@ public class LinhaPropria extends JPanel {
     }
 
     // baixa, um por vez, os blocos à venda que estão perto do centro da tela
-    void buscarPrevia() {
-        if (buscandoPrevia || baixando) return;
-        long agora = System.currentTimeMillis();
-        if (agora < pausaAte) return;
-        boolean primeiro = s.blocos.isEmpty();
-        Set<Bloco> faltam = new LinkedHashSet<>();
-        if (primeiro) faltam.add(new Bloco(0, 0));
-        for (Bloco o : s.blocos)
-            for (int i = -1; i <= 1; i++)
-                for (int j = -1; j <= 1; j++) {
-                    Bloco b = new Bloco(o.i + i, o.j + j);
-                    if (!s.blocos.contains(b) && !baixados.containsKey(b)) faltam.add(b);
-                }
-        if (faltam.isEmpty()) return;
-        Pt camera = new Pt(s.camX, s.camY);
-        Bloco perto = Collections.min(faltam, Comparator.comparingDouble(b -> new Pt((b.i + 0.5) * T, (b.j + 0.5) * T).dist(camera)));
-        List<Bloco> grupo = List.of(perto); // um bloco por pedido
-        String caixa = caixa(perto);
-        if (primeiro) aviso = "Carregando o seu primeiro lote…";
-        buscandoPrevia = true;
-        Estado jogo = s;
-        double latitude = s.lat, longitude = s.lon;
-        new Thread(() -> {
-            Document d = null;
-            String erro = "";
-            try { d = mapa(caixa); } catch (Exception e) { erro = String.valueOf(e.getMessage()); }
-            Document doc = d;
-            String motivo = erro;
-            SwingUtilities.invokeLater(() -> {
-                buscandoPrevia = false;
-                if (jogo != s || latitude != s.lat || longitude != s.lon) return;
-                if (doc == null) {
-                    pausaAte = System.currentTimeMillis() + 20000;
-                    grupo.forEach(b -> falhas.put(b, System.currentTimeMillis()));
-                    aviso = "Mapa não carregou (" + motivo + "). Vou tentar de novo.";
-                } else if (primeiro) {
-                    liberar(perto, 0, doc); // o primeiro lote é de graça
-                    aviso = "Este é o seu primeiro lote. Toque em Parada para começar.";
-                } else {
-                    grupo.forEach(b -> { if (!s.blocos.contains(b)) baixados.put(b, doc); });
-                    carregar(doc, previa);
-                    cena = null;
-                    if (aviso.startsWith("Mapa não")) aviso = "Mapa carregado.";
-                }
-            });
-        }).start();
-    }
-    void refazerPrevia() {
-        previa = new Estado();
-        previa.vias.addAll(s.vias);
-        baixados.keySet().removeAll(s.blocos);
-        new LinkedHashSet<>(baixados.values()).forEach(d -> carregar(d, previa));
-        cena = null;
-    }
-    void limparPrevia() { baixados.clear(); falhas.clear(); previa = new Estado(); cena = null; }
+    void buscarPrevia(){MapPreviewController.buscar(this);}
+    void refazerPrevia(){MapPreviewController.refazerPrevia(this);}
+    void limparPrevia(){MapPreviewController.limpar(this);}
 
     Bloco filtro; // quando definido, só entra o que toca este bloco
     void carregar(Document d) { MapDataController.carregar(this, d, s); }
@@ -219,63 +118,7 @@ public class LinhaPropria extends JPanel {
         return construtorCena.construir(this);
     }
 
-    void mundoPixelado(Graphics2D g) {
-        g.setColor(new Color(0x3f7427));
-        g.fillRect(0, 0, getWidth(), getHeight());
-        Point2D o = WorldRenderer.tela(this, new Pt(0, 0), 0);
-        g.setPaint(new TexturePaint(RenderAssets.GRAMA, new Rectangle2D.Double(o.getX(), o.getY(), 48, 48)));
-        g.fillRect(0, 0, getWidth(), getHeight());
-        float via = (float) (13 * camera.getZoom());
-        for (int camada = 0; camada < 2; camada++) {
-            g.setStroke(new BasicStroke(camada == 0 ? via + 5 : via, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.setColor(new Color(camada == 0 ? 0xbdb6a4 : 0x55555c)); // calçada e asfalto
-            for (Pt[] r : juntar(s.ruas, previa.ruas)) g.draw(WorldRenderer.forma(this, 0, r));
-        }
-        g.setStroke(new BasicStroke(4));
-        for (Linha l : s.linhas) { g.setColor(l.cor); g.draw(WorldRenderer.forma(this, 0, l.rota.toArray(Pt[]::new))); }
-
-        for (WorldSceneBuilder.Cena c : cena()) {
-            Point2D q = WorldRenderer.tela(this, c.predio() != null ? c.predio().base()[0] : c.arvore(), 0);
-            if (q.getX() < -200 || q.getX() > getWidth() + 200 || q.getY() < -100 || q.getY() > getHeight() + 300) continue;
-            if (c.predio() != null) {
-                int cor = Math.abs(Arrays.hashCode(c.predio().base()));
-                WorldRenderer.solido(this, g, c.predio().base(), 0, Math.max(13, c.predio().altura()), RenderAssets.PAREDES[cor % RenderAssets.PAREDES.length], RenderAssets.TELHADOS[cor % RenderAssets.TELHADOS.length], c.detalhe());
-            } else {
-                double r = Math.max(5, 7 * camera.getZoom()), x = q.getX(), y = q.getY();
-                g.setColor(new Color(0x5b3a1e)); g.fill(new Rectangle2D.Double(x - 2, y - r, 4, r));
-                g.setColor(new Color(0x1f4a17)); g.fill(new Ellipse2D.Double(x - r, y - r * 2.6, r * 2, r * 2));
-                g.setColor(new Color(0x34751f)); g.fill(new Ellipse2D.Double(x - r * 0.85, y - r * 2.55, r * 1.6, r * 1.6));
-                g.setColor(new Color(0x6fb33f)); g.fill(new Ellipse2D.Double(x - r * 0.6, y - r * 2.4, r, r * 0.8));
-            }
-        }
-        for (Linha l : s.linhas)
-            for (Onibus b : l.onibus) {
-                Pt c = em(l.rota, b.d);
-                double cos = Math.cos(b.rumo), sen = Math.sin(b.rumo);
-                Pt[] base = new Pt[4];
-                double[][] q = {{-16, -7}, {16, -7}, {16, 7}, {-16, 7}};
-                for (int k = 0; k < 4; k++) base[k] = new Pt(c.x + q[k][0] * cos - q[k][1] * sen, c.y + q[k][0] * sen + q[k][1] * cos);
-                WorldRenderer.solido(this, g, base, 2, 14, l.cor, l.cor.brighter(), true);
-            }
-
-        Bloco sobre = mouse == null ? null : bloco(mundo(mouse));
-        Area escuro = new Area(new Rectangle(getWidth(), getHeight()));
-        s.blocos.forEach(x -> escuro.subtract(new Area(WorldRenderer.quadrado(this, x))));
-        if (sobre != null && !s.blocos.contains(sobre)) {
-            escuro.subtract(new Area(WorldRenderer.quadrado(this, sobre)));
-            g.setColor(new Color(11, 18, 32, 50));
-            g.fill(WorldRenderer.quadrado(this, sobre));
-        }
-        g.setColor(new Color(11, 18, 32, 125));
-        g.fill(escuro);
-        if (sobre != null) { g.setColor(new Color(0xffd83a)); g.setStroke(new BasicStroke(6)); g.draw(WorldRenderer.quadrado(this, sobre)); }
-        for (Parada p : s.paradas) { // placa de ponto
-            Point2D q = WorldRenderer.tela(this, p.p, 0);
-            g.setColor(RenderAssets.CONTORNO); g.fillRect((int) q.getX() - 2, (int) q.getY() - 24, 4, 24);
-            boolean escolhida = rascunho != null && rascunho.paradas.contains(p);
-            RenderAssets.face(g, new Rectangle2D.Double(q.getX() - 9, q.getY() - 36, 18, 15), new Color(escolhida ? 0xff7a1a : 0xffd83a));
-        }
-    }
+    void mundoPixelado(Graphics2D g){WorldRenderer.desenharMundo(g,this);}
 
     protected void paintComponent(Graphics gr) {
         super.paintComponent(gr);

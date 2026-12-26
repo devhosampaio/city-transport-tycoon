@@ -60,4 +60,54 @@ public final class WorldRenderer {
         }
         RenderAssets.face(g, forma(jogo, ate, base), topo);
     }
+
+    public static void desenharMundo(Graphics2D g,LinhaPropria jogo){
+        g.setColor(new Color(0x3f7427));g.fillRect(0,0,jogo.getWidth(),jogo.getHeight());
+        Point2D origem=tela(jogo,new LinhaPropria.Pt(0,0),0);
+        g.setPaint(new TexturePaint(RenderAssets.GRAMA,new Rectangle2D.Double(origem.getX(),origem.getY(),48,48)));
+        g.fillRect(0,0,jogo.getWidth(),jogo.getHeight());
+        float via=(float)(13*jogo.camera.getZoom());
+        for(int camada=0;camada<2;camada++){
+            g.setStroke(new BasicStroke(camada==0?via+5:via,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+            g.setColor(new Color(camada==0?0xbdb6a4:0x55555c));
+            for(LinhaPropria.Pt[] rua:juntar(jogo.s.ruas,jogo.previa.ruas))g.draw(forma(jogo,0,rua));
+        }
+        g.setStroke(new BasicStroke(4));
+        for(LinhaPropria.Linha l:jogo.s.linhas){g.setColor(l.cor);g.draw(forma(jogo,0,l.rota.toArray(LinhaPropria.Pt[]::new)));}
+        for(WorldSceneBuilder.Cena c:jogo.cena()){
+            Point2D q=tela(jogo,c.predio()!=null?c.predio().base()[0]:c.arvore(),0);
+            if(q.getX() < -200||q.getX()>jogo.getWidth()+200||q.getY() < -100||q.getY()>jogo.getHeight()+300)continue;
+            if(c.predio()!=null){
+                int cor=Math.abs(Arrays.hashCode(c.predio().base()));
+                solido(jogo,g,c.predio().base(),0,Math.max(13,c.predio().altura()),RenderAssets.PAREDES[cor%RenderAssets.PAREDES.length],RenderAssets.TELHADOS[cor%RenderAssets.TELHADOS.length],c.detalhe());
+            }else{
+                double r=Math.max(5,7*jogo.camera.getZoom()),x=q.getX(),y=q.getY();
+                g.setColor(new Color(0x5b3a1e));g.fill(new Rectangle2D.Double(x-2,y-r,4,r));
+                g.setColor(new Color(0x1f4a17));g.fill(new Ellipse2D.Double(x-r,y-r*2.6,r*2,r*2));
+                g.setColor(new Color(0x34751f));g.fill(new Ellipse2D.Double(x-r*.85,y-r*2.55,r*1.6,r*1.6));
+                g.setColor(new Color(0x6fb33f));g.fill(new Ellipse2D.Double(x-r*.6,y-r*2.4,r,r*.8));
+            }
+        }
+        for(LinhaPropria.Linha l:jogo.s.linhas)for(LinhaPropria.Onibus b:l.onibus){
+            LinhaPropria.Pt c=SimulationEngine.em(l.rota,b.d);double cos=Math.cos(b.rumo),sen=Math.sin(b.rumo);
+            LinhaPropria.Pt[] base=new LinhaPropria.Pt[4];double[][] q={{-16,-7},{16,-7},{16,7},{-16,7}};
+            for(int k=0;k<4;k++)base[k]=new LinhaPropria.Pt(c.x()+q[k][0]*cos-q[k][1]*sen,c.y()+q[k][0]*sen+q[k][1]*cos);
+            solido(jogo,g,base,2,14,l.cor,l.cor.brighter(),true);
+        }
+        LinhaPropria.Bloco sobre=jogo.mouse==null?null:LinhaPropria.bloco(jogo.mundo(jogo.mouse));
+        Area escuro=new Area(new Rectangle(jogo.getWidth(),jogo.getHeight()));
+        jogo.s.blocos.forEach(b->escuro.subtract(new Area(quadrado(jogo,b))));
+        if(sobre!=null&&!jogo.s.blocos.contains(sobre)){
+            escuro.subtract(new Area(quadrado(jogo,sobre)));g.setColor(new Color(11,18,32,50));g.fill(quadrado(jogo,sobre));
+        }
+        g.setColor(new Color(11,18,32,125));g.fill(escuro);
+        if(sobre!=null){g.setColor(new Color(0xffd83a));g.setStroke(new BasicStroke(6));g.draw(quadrado(jogo,sobre));}
+        for(LinhaPropria.Parada p:jogo.s.paradas){
+            Point2D q=tela(jogo,p.p,0);g.setColor(RenderAssets.CONTORNO);g.fillRect((int)q.getX()-2,(int)q.getY()-24,4,24);
+            boolean escolhida=jogo.rascunho!=null&&jogo.rascunho.paradas.contains(p);
+            RenderAssets.face(g,new Rectangle2D.Double(q.getX()-9,q.getY()-36,18,15),new Color(escolhida?0xff7a1a:0xffd83a));
+        }
+    }
+    private static <E> List<E> juntar(List<E> a,List<E> b){List<E> r=new ArrayList<>(a);r.addAll(b);return r;}
+
 }

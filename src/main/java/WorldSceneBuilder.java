@@ -11,6 +11,8 @@ public final class WorldSceneBuilder {
     private List<Cena> cache;
     private int quantidadeVias = -1;
 
+    public void invalidar(){cache=null;quantidadeVias=-1;}
+
     public List<Cena> construir(LinhaPropria jogo) {
         int totalVias = jogo.s.vias.size() + jogo.previa.vias.size();
         if (cache != null && quantidadeVias == totalVias) return cache;
