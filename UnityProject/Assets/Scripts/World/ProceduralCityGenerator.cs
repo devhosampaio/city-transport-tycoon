@@ -108,15 +108,15 @@ namespace CityTransportTycoon
                 BuildSidewalkRing(left, right, bottom, top, sidewalk, curb, root.transform);
 
                 // Four small-to-medium buildings per block, kept within the inner lot.
-                float[] offsets = { -7.0f, 7.0f };
-                for (int bx = 0; bx < 2; bx++)
-                for (int bz = 0; bz < 2; bz++)
+                // Two buildings per block leave breathing room around the sidewalks.
+                for (int building = 0; building < 2; building++)
                 {
-                    float width = 7.2f + (float)random.NextDouble() * 2.0f;
-                    float depth = 7.2f + (float)random.NextDouble() * 2.0f;
+                    float width = 8.0f + (float)random.NextDouble() * 1.5f;
+                    float depth = 8.0f + (float)random.NextDouble() * 1.5f;
                     float height = 7.5f + (float)random.NextDouble() * 15f;
-                    Vector3 position = new Vector3((left + right) * .5f + offsets[bx],
-                        0f, (bottom + top) * .5f + offsets[bz]);
+                    float sign = building == 0 ? -1f : 1f;
+                    Vector3 position = new Vector3((left + right) * .5f + sign * 6.7f,
+                        0f, (bottom + top) * .5f + sign * 6.7f);
                     BuildBuilding(root.transform, position, width, depth, height,
                         buildingMats[random.Next(buildingMats.Length)], roofMat, glass, doorMat);
                 }
