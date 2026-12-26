@@ -184,41 +184,9 @@ public class LinhaPropria extends JPanel {
     void limparPrevia() { baixados.clear(); falhas.clear(); previa = new Estado(); cena = null; }
 
     Bloco filtro; // quando definido, só entra o que toca este bloco
-    void carregar(Document d) { carregar(d, s); }
-    void carregar(Document d, Estado alvo) {
-        NodeList ws = d.getElementsByTagName("way");
-        for (int k = 0; k < ws.getLength(); k++) {
-            Element w = (Element) ws.item(k);
-            long id = Long.parseLong(w.getAttribute("id"));
-            if (alvo.vias.contains(id)) continue;
-            NodeList nds = w.getElementsByTagName("nd"), tags = w.getElementsByTagName("tag");
-            Pt[] pts = new Pt[nds.getLength()];
-            for (int n = 0; n < pts.length; n++) {
-                Element nd = (Element) nds.item(n);
-                pts[n] = new Pt((Double.parseDouble(nd.getAttribute("lon")) - s.lon) * 111320 * Math.cos(Math.toRadians(s.lat)),
-                        (Double.parseDouble(nd.getAttribute("lat")) - s.lat) * 111320);
-            }
-            if (filtro != null && Arrays.stream(pts).noneMatch(p -> bloco(p).equals(filtro))) continue;
-            alvo.vias.add(id);
-            Map<String, String> t = new HashMap<>();
-            for (int n = 0; n < tags.getLength(); n++) t.put(((Element) tags.item(n)).getAttribute("k"), ((Element) tags.item(n)).getAttribute("v"));
-            if (t.containsKey("building")) {
-                double h = 6;
-                try {
-                    if (t.containsKey("height")) h = Double.parseDouble(t.get("height"));
-                    else if (t.containsKey("building:levels")) h = 3 * Double.parseDouble(t.get("building:levels"));
-                } catch (NumberFormatException ignorado) {}
-                alvo.predios.add(new Predio(pts, h));
-            } else { alvo.ruas.add(pts); if (alvo == s) ligar(pts); }
-        }
-            }
-
-    void ligar(Pt[] r) {
-        for (int i = 1; i < r.length; i++) {
-            grafo.computeIfAbsent(r[i - 1], k -> new ArrayList<>()).add(r[i]);
-            grafo.computeIfAbsent(r[i], k -> new ArrayList<>()).add(r[i - 1]);
-        }
-    }
+    void carregar(Document d) { MapDataController.carregar(this, d, s); }
+    void carregar(Document d, Estado alvo) { MapDataController.carregar(this, d, alvo); }
+    void ligar(Pt[] r) { MapDataController.ligar(this, r); }
     Pt maisPerto(Pt p) { return grafo.keySet().stream().min(Comparator.comparingDouble(p::dist)).orElse(null); }
 
     // Calcula o menor caminho pelas ruas usando o serviço especializado.
