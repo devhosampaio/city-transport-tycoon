@@ -16,16 +16,25 @@ final class Voxel3DRenderer {
 
     private static final double TAMANHO_VOXEL = 12.0;
     private static final double ALTURA_VOXEL = 8.0;
+    private static BufferedImage quadroCache;
+    private static int[] pixelsCache;
+    private static double[] profundidadeCache;
 
     private Voxel3DRenderer() {}
 
     static void desenhar(Graphics2D destino, LinhaPropria jogo) {
         int largura = Math.max(1, jogo.getWidth());
         int altura = Math.max(1, jogo.getHeight());
-        BufferedImage quadro = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
-        int[] pixels = ((java.awt.image.DataBufferInt) quadro.getRaster().getDataBuffer()).getData();
-        double[] profundidade = new double[largura * altura];
-        Arrays.fill(profundidade, Double.NEGATIVE_INFINITY);
+        if(quadroCache==null||quadroCache.getWidth()!=largura||quadroCache.getHeight()!=altura){
+            quadroCache=new BufferedImage(largura,altura,BufferedImage.TYPE_INT_ARGB);
+            pixelsCache=((java.awt.image.DataBufferInt)quadroCache.getRaster().getDataBuffer()).getData();
+            profundidadeCache=new double[largura*altura];
+        }
+        BufferedImage quadro=quadroCache;
+        int[] pixels=pixelsCache;
+        double[] profundidade=profundidadeCache;
+        Arrays.fill(pixels,0);
+        Arrays.fill(profundidade,Double.NEGATIVE_INFINITY);
 
         Rasterizador r = new Rasterizador(jogo, largura, altura, pixels, profundidade);
 
