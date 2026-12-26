@@ -185,7 +185,7 @@ namespace CityTransportTycoon
                 remaining -= segmentLength;
             }
 
-            root.position = position + Vector3.up * 0.15f;
+            root.position = new Vector3(position.x, 0.12f, position.z);
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.001f)
                 root.rotation = Quaternion.LookRotation(direction, Vector3.up);
